@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/nextflow-io/tree-sitter-nextflow",
+  "commit": "3b6abd672d3b821105fd39a5b1761b09bf222d22",
+  "grammarVersion": "0.4.0",
+  "pythonRuntime": "tree-sitter==0.25.2"
+}

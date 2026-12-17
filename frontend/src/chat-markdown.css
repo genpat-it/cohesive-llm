@@ -1,0 +1,35 @@
+.message-text.chat-markdown {
+  color: #354f64;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: normal;
+  min-width: 0;
+}
+.chat-markdown :is(p, ul, ol, blockquote, .reply-code, .reply-table) { margin: .75em 0; }
+.chat-markdown :is(h3, h4, h5) { color: #183c52; font-size: 1.03em; line-height: 1.4; margin: 1.25em 0 .45em; }
+.chat-markdown h3 { font-size: 1.15em; }
+.chat-markdown strong { color: #1b4058; font-weight: 650; }
+.chat-markdown :is(ul, ol) { padding-inline-start: 1.55em; }
+.chat-markdown li { margin: .3em 0; }
+.chat-markdown li::marker { color: #28768b; font-weight: 600; }
+.chat-markdown li :is(ul, ol) { margin: .25em 0; }
+.chat-markdown blockquote { border-left: 3px solid #82b4c5; padding-left: .85em; color: #536a7b; }
+.chat-markdown hr { border: 0; border-top: 1px solid #dfe8ee; margin: 1em 0; }
+.chat-markdown a { color: #106883; text-decoration: underline; text-underline-offset: .15em; }
+.chat-markdown code { font: .92em/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.chat-markdown :not(pre) > code { color: #175871; background: #ecf4f7; border-radius: 4px; padding: .08em .25em; }
+.chat-markdown :is(.reply-code, .reply-table) { border: 1px solid #d6e3eb; border-radius: 7px; max-width: 100%; }
+.reply-code > div { background: #edf4f8; padding: 3px 8px; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: space-between; gap: .5em; font-size: 11px; }
+.reply-code button { display: inline-flex; gap: 5px; align-items: center; font: inherit; background: transparent; color: #245772; padding: 4px; border: 0; cursor: pointer; }
+.reply-code button:hover { color: #0c4250; text-decoration: underline; }
+.reply-code pre { margin: 0; padding: 10px 12px; overflow-x: auto; white-space: pre; color: #243f51; background: #f8fbfc; border-radius: 0 0 6px 6px; }
+.chat-markdown :focus-visible { outline: 2px solid #267797; outline-offset: -2px; }
+.reply-table { overflow-x: auto; }
+.reply-table table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+.reply-table :is(th, td) { min-width: 6em; padding: 6px 9px; vertical-align: top; }
+.reply-table th { background: #edf4f8; color: #26465a; font-weight: 600; }
+.reply-table td { border-top: 1px solid #e3ebf0; }
+.chat-markdown > :first-child, .chat-markdown :is(li, blockquote) > :first-child { margin-top: 0; }
+.chat-markdown > :last-child, .chat-markdown :is(li, blockquote) > :last-child { margin-bottom: 0; }
+.chat-markdown p:has(+ .cursor) { display: inline; }
+.chat-markdown p { white-space: pre-wrap; tab-size: 4; }

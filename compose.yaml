@@ -1,0 +1,37 @@
+services:
+  worker:
+    profiles: [build]
+    image: ${WORKER_IMAGE:-izs-agent-worker:0.1.0}
+    build: {context: ., target: worker}
+  api:
+    build: {context: ., target: api}
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8787
+      COOKIE_SECURE: "true"
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?Set the HTTPS frontend origin}
+      IZS_RUNTIME: ${IZS_HOST_RUNTIME:?Set an absolute host runtime directory}
+      PUBLIC_SOURCES_DIR: ${IZS_HOST_SOURCES:?Set an absolute public source directory}
+      IZS_STUDIO_CONTROLLER_MODE: staged
+      NEXTFLOW_VERSION: ${NEXTFLOW_VERSION:-26.10.5}
+      LLM_BASE_URL: ${LLM_BASE_URL:?Set the model URL reachable from containers}
+      LLM_MODEL: ${LLM_MODEL:-qwen4-35b-a3b-w4a16}
+      LLM_API_KEY: ${LLM_API_KEY:-local}
+      LLM_OUTPUT_TOKENS: ${LLM_OUTPUT_TOKENS:-16384}
+      LLM_ENABLE_THINKING: ${LLM_ENABLE_THINKING:-true}
+      IZS_PI_INFERENCE_PROFILE: ${IZS_PI_INFERENCE_PROFILE:-}
+      WORKER_IMAGE: ${WORKER_IMAGE:-izs-agent-worker:0.1.0}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ${IZS_HOST_RUNTIME}:${IZS_HOST_RUNTIME}
+      - ${IZS_HOST_SOURCES}:${IZS_HOST_SOURCES}:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args: {VITE_API_URL: "${VITE_API_URL:?Set the HTTPS API origin}"}
+    ports: ["127.0.0.1:8088:80"]
+    restart: unless-stopped

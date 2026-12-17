@@ -1,0 +1,14 @@
+.git
+node_modules
+**/node_modules
+**/dist
+.runtime
+data
+results
+.env
+backend/test
+.tools
+.env.*
+!.env.example
+frontend/test
+smoke-v2.mjs

@@ -1,0 +1,23 @@
+{
+  "name": "@izs/agent-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --import tsx studio/server.ts",
+    "start": "tsx studio/server.ts",
+    "build": "tsc --noEmit",
+    "test": "node --import ./test/test-environment.mjs --import tsx --test test/*.test.ts ../frontend/test/*.test.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "1.5.0",
+    "@earendil-works/pi-coding-agent": "1.5.0",
+    "fastify": "5.6.2",
+    "fflate": "0.8.2",
+    "typebox": "1.3.27",
+    "yauzl": "3.2.0"
+  },
+  "devDependencies": {
+    "@types/yauzl": "2.10.3"
+  }
+}

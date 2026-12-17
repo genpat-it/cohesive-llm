@@ -1,0 +1,2 @@
+# These scientific fixtures deliberately contain mixed LF/CRLF and tabs.
+examples/fasta-rna-summary/verification/all-iupac/*.fa -text whitespace=cr-at-eol

@@ -1,211 +1,95 @@
-# Cohesive LLM — AI-Driven Nextflow DSL2 Pipeline Synthesis Platform
+# Cohesive LLM v2
 
-[![Status](https://img.shields.io/badge/status-active%20development-orange?style=flat-square)](#)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-0.2+-1c3c3c?style=flat-square)](https://langchain-ai.github.io/langgraph/)
-[![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+Cohesive LLM is a self-hosted workspace for Nextflow DSL2. You can discuss an analysis, ask the assistant to write or edit a workflow, and inspect the saved code and outputs. Import a project from a ZIP file or a public Git repository, or start with an empty project.
 
-A self-hostable, production-grade AI platform that transforms natural language biological inquiries or visual drag-and-drop workflow canvas diagrams into valid, fully executable, and deterministic Nextflow DSL2 pipelines targeting production bioinformatic frameworks (e.g. [cohesive-ngsmanager](https://github.com/genpat-it/cohesive-ngsmanager)).
-
-> [!TIP]
-> **Hosting your own LLM server?** Follow the [vLLM Deployment & Optimization Guide](vllm_setup/README.md) to set up and serve `Qwen/Qwen3.8-27B-FP8` on your GPU server (NVIDIA L40S, 48GB) with pre-tuned FP8 kernel configurations, FlashInfer, and 65k context length for **~30–50 tokens/sec** generation throughput.
-
----
-
-## 1. System Overview & Key Capabilities
-
-Cohesive LLM eliminates the trial-and-error manual scripting of complex bioinformatics pipelines by combining an **Abstract Syntax Tree (AST) Generation Engine**, a **Topological Knowledge Graph**, and a **Dual-Mode LangGraph State Machine**.
-
-### Key Architectural Capabilities:
-
-- **Dual Interaction Interfaces**:
-  - **Conversational Chat**: Interactive multi-turn consultation with conversational approval detection, plan formulation, and real-time streaming SSE output.
-  - **Visual Canvas Drawer (`/drawer`)**: Interactive drag-and-drop node-wire canvas. Users place modules and connect wires; the backend hydrates component schemas from the Knowledge Graph and automatically synthesizes required Nextflow DSL2 operators (`.cross()`, `.map{}`, `.multiMap{}`, `.combine()`, `param()`).
-- **100% Plugin-Agnostic Core Invariant**:
-  - The core reasoning engine (`backend/core/`) contains **zero hardcoded tool names, organism types, or domain-specific logic**. All components, input/output channels, void tool rules, and parameter signatures are loaded dynamically at runtime through plugin catalogs (`backend/plugins/<plugin_name>/`).
-- **Topological Knowledge Graph (`kg`)**:
-  - A Graphify-powered knowledge graph indexing all components, templates, and dataflow connections across 3 confidence tiers:
-    - `EXTRACTED`: Real, verified AST wiring from existing production Nextflow DSL2 pipelines.
-    - `INFERRED`: Co-occurrence patterns extracted from pipeline templates.
-    - `AMBIGUOUS`: Heuristic channel-name semantic matches.
-  - Supports BFS broad exploration, DFS linear chain tracing, community clustering, and god-node hub discovery.
-- **Deterministic AST Compilation & Zero-Repair Generation**:
-  - The LLM acts solely as a high-level AST architect, outputting a strictly typed Pydantic `NextflowPipelineAST` object.
-  - A deterministic AST compiler converts the AST directly into valid Nextflow DSL2 code and Mermaid architecture flowcharts with **0 reliance on brittle error-repair loops**.
-- **Lossless Memory Compaction & 16k Generation Headroom**:
-  - Optimized for long-context reasoning models (`Qwen/Qwen3.8-27B-FP8`) with 65k context window and 16,384 maximum completion tokens.
-  - Multi-turn tool execution facts are losslessly compacted into structured `tool_memory` without losing verified component properties across long chat sessions.
-
----
-
-## 2. Architecture & StateGraph Topology
-
-The execution workflow is orchestrated as a hierarchical LangGraph state machine partitioned into a **Planner Subgraph** and an **Execution Subgraph**:
+## Architecture
 
 ```mermaid
-flowchart TD
-    subgraph UI ["User Interfaces"]
-        ChatUI["Conversational Web Chat (/)"]
-        DrawerUI["Visual Canvas Drawer (/drawer)"]
-    end
-
-    subgraph StateGraph ["Hierarchical LangGraph State Machine"]
-        subgraph PlannerSubgraph ["Planner Subgraph"]
-            EntryRoute{"Entry Condition"}
-            ConsultantNode["Consultant Agent (ReAct)"]
-            ToolsNode["Consultant Tools\n(KG Traversal, Batch Lookup, Plan Logic)"]
-            DrawerEnrichNode["Visual Drawer Enricher\n(KG Path Reflection & Operator Synthesis)"]
-            ExtractNode["Consultant Structured Extractor"]
-            SanitizeNode["Orphaned Tool Call Sanitizer"]
-            CompactNode["Lossless Memory Compaction"]
-        end
-
-        subgraph ExecutionSubgraph ["Execution Subgraph"]
-            PrecheckNode["Architect Precheck Node\n(Void Tool Detection & Helper Injection)"]
-            GenerateNode["Architect Generate Node\n(Direct NextflowPipelineAST Synthesis)"]
-            RendererNode["Deterministic AST Renderer\n(Mermaid Diagram & DSL2 Nextflow Code)"]
-        end
-    end
-
-    ChatUI -->|Natural Language Prompt| EntryRoute
-    DrawerUI -->|Canvas Nodes & Wires| EntryRoute
-
-    EntryRoute -->|Chat Mode| ConsultantNode
-    EntryRoute -->|Visual Canvas Mode| DrawerEnrichNode
-
-    ConsultantNode -->|Tool Calls| ToolsNode
-    ToolsNode -->|Tool Results| ConsultantNode
-    ConsultantNode -->|No Tool Calls / Approved| SanitizeNode
-    SanitizeNode --> ExtractNode
-    ExtractNode --> CompactNode
-
-    DrawerEnrichNode --> CompactNode
-
-    CompactNode -->|Consultant Status == APPROVED| PrecheckNode
-    CompactNode -->|Consultant Status == CHATTING| ChatUI
-
-    PrecheckNode --> GenerateNode
-    GenerateNode --> RendererNode
-    RendererNode -->|Final Code & Mermaid Flowchart| ChatUI
-    RendererNode -->|Final Code & Mermaid Flowchart| DrawerUI
+flowchart LR
+    A["Workflow Studio"] --> B{"Auto"}
+    B --> C["Discussion · read-only"]
+    B --> D["Workflow assistant"]
+    C --> E["Project and source lookup"]
+    D --> F["Saved Nextflow project"]
+    F --> G["Code and visual editor"]
+    F --> H["Run or verify in Nextflow"]
+    H --> I["Logs, results and findings"]
+    I -->|"Finding during chat"| D
+    C <--> J["Qwen4 endpoint"]
+    D <--> J
 ```
 
----
+Auto selects discussion for questions and workflow tools for requests to create, edit, or run code. You can choose a mode yourself. The visual editor lets you expand a subworkflow, open the code behind a connection, and review a draft before applying or undoing an edit.
 
-## 3. Repository Layout
+| Directory | Contents |
+| --- | --- |
+| `frontend/` | Chat, code, diagrams, and checks |
+| `backend/` | API, SQLite storage, and the Pi worker |
+| `scripts/`, `environments/` | Setup scripts and tool versions |
+| `examples/` | Small project for trying Studio |
 
-```
-cohesive-llm/
-├── backend/                         FastAPI backend, LangGraph engine, and test suites
-│   ├── app/                         Application layer (FastAPI, SQLite, Auth, Routes)
-│   │   ├── models/                  Database schemas & authentication models
-│   │   ├── routes/                  HTTP & SSE streaming route handlers
-│   │   ├── services/                Auth token management & rate limiters
-│   │   └── api.py                   FastAPI entrypoint and endpoint registration
-│   ├── core/                        100% Plugin-Agnostic Reasoning Engine
-│   │   ├── adapters/                LLM provider and vector store adapters
-│   │   ├── models/                  Pydantic AST structures and structured outputs
-│   │   ├── nodes/                   LangGraph executable agent nodes (Architect, Consultant, Drawer Enricher)
-│   │   ├── prompts/                 Base prompt templates and dynamic overlay builders
-│   │   ├── services/                StateGraph, Knowledge Graph, AST Compiler, Deterministic Renderer
-│   │   ├── utils/                   Structured logging and exponential backoff retries
-│   │   ├── catalog_registry.py      Dynamic catalog and void-tool registry
-│   │   ├── config.py                Pydantic settings and environment management
-│   │   ├── loader.py                DataLoader for FAISS, catalogs, and knowledge graphs
-│   │   └── plugin_loader.py         Plugin discovery, loading, and validation
-│   ├── plugins/                     Domain plugins containing bioinformatics catalogs
-│   │   ├── izs/                     IZS Bioinformatics domain plugin (components, FAISS index, templates)
-│   │   └── synthetic/               Minimal test plugin for benchmark & CI tests
-│   ├── tests/                       Unit tests, competency batteries, and pairwise evaluation harness
-│   │   ├── unit/                    Fast offline unit tests (33 tests, ~0.5s execution)
-│   │   ├── evaluation/              LLM-as-a-judge pairwise evaluation battery
-│   │   └── run_unit_tests.py        Standard offline test runner
-│   ├── Dockerfile                   Production backend container image definition
-│   └── main.py                      Backend application server bootstrap
-├── frontend/                        Modern vanilla HTML5/CSS3/ES6 web interface
-│   ├── index.html                   Conversational chat interface with markdown table & code highlighting
-│   ├── drawer.html                  Visual drag-and-drop Drawflow pipeline designer
-│   ├── login.html                   Authentication & session sign-in interface
-│   ├── css/ & style.css             Modular design system, glassmorphism, and responsive styling
-│   └── js/                          ES6 frontend modules (chat, drawer, api, sidebar, modal)
-├── caddy/                           Caddy reverse proxy configuration and static file server
-├── deploy/                          Deployment configurations and service definitions
-├── docker-compose.yml               Complete multi-container production orchestration
-└── README.md                        Top-level platform documentation
-```
+## Quickstart
 
----
+Install Node.js 24+, Python 3.11 or 3.12 with `venv`, Java 21+, Git, and ripgrep. Run these commands from the repository root.
 
-## 4. Quickstart & Local Setup
-
-### Prerequisites
-- Python 3.11 or 3.12
-- Local vLLM instance or OpenAI-compatible LLM endpoint (e.g. `Qwen/Qwen3.8-27B-FP8`). See [vLLM Setup Guide](vllm_setup/README.md) for complete L40S deployment instructions and kernel configurations.
-- Node.js (optional, for frontend asset tooling)
-
-### Step 1: Clone the Repository
-```bash
-git clone https://github.com/genpat-it/cohesive-llm.git
+```sh
+git clone --branch v2 https://github.com/genpat-it/cohesive-llm.git
 cd cohesive-llm
+npm ci --ignore-scripts
+cp .env.example .env
+mkdir -p data/public
+python3 scripts/install-tools.py
+python3 scripts/install-parser.py
+python3 scripts/install_nextflow_graph.py
 ```
 
-### Step 2: Set Up Virtual Environment & Dependencies
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r backend/requirements.txt
+Connect to Qwen4 with the `LLM_BASE_URL` and `LLM_MODEL` settings in `.env`. The example uses the forwarded address `http://127.0.0.1:18005/v1` and the alias `qwen4-35b-a3b-w4a16`. Start or forward the model endpoint first. See the [Qwen4 setup](docs/qwen4.md) for the GPU server and SSH commands.
+
+```sh
+curl -fsS http://127.0.0.1:18005/v1/models
+npm run dev:demo
 ```
 
-### Step 3: Configure Environment Variables
-Create a `.env` file in the project root:
-```ini
-# LLM Endpoint Configuration
-LLM_PROVIDER=openai
-LLM_MODEL=Qwen/Qwen3.8-27B-FP8
-LOCAL_LLM_URL=http://localhost:8000/v1
-OPENAI_API_KEY=dummy-key
+In a second terminal, run `npm run dev`. Open **http://127.0.0.1:5173** and sign in with **admin / admin**. The local demo uses `.runtime/demo` for its database and projects.
 
-# Memory & Context Settings
-MEMORY_KEEP_LAST_N=60
-MAX_COMPLETION_TOKENS=16384
+To make IZS modules available for source lookup, run `bash scripts/install-izs-sources.sh`. This downloads the pinned [cohesive-ngsmanager](https://github.com/genpat-it/cohesive-ngsmanager) source to `data/public/izs`. Studio manages its own accounts and projects in SQLite.
 
-# Active Plugin
-ACTIVE_PLUGIN=izs
+### Try a workflow
+
+Create a ZIP file and import it in Studio.
+
+```sh
+(cd examples/sample-runs && zip ../../sample-runs.zip main.nf samples.csv)
+```
+ Open **Workflow** to see how three input rows are grouped under two samples. Expand `GROUP_RUNS` to see the grouping steps.
+
+- **Run workflow** launches Nextflow. The log shows two samples in the full report and one in the review list.
+- **Verify current workflow** runs the saved workflow in a temporary copy when a fresh check is needed. Open **Checks** for the findings and any requirements that remain unverified.
+- Open **Inputs** in the visual editor. Change the minimum from two runs to one and check the draft. After applying and running, the review list should contain both samples. Undo restores the previous setting.
+
+## Deploy
+
+Use Docker on a host that can reach the model endpoint. Keep project storage on a persistent volume and serve the frontend and API on HTTPS subdomains of the same domain. Set these values in a deployment environment file.
+
+| Setting | Value |
+| --- | --- |
+| `FRONTEND_ORIGINS`, `VITE_API_URL` | HTTPS frontend and API origins, respectively |
+| `IZS_HOST_RUNTIME`, `IZS_HOST_SOURCES` | Absolute directories on the Docker host. Use a dedicated source library directory. |
+| `LLM_BASE_URL` | OpenAI-compatible URL reachable from both the API and worker containers |
+| `LLM_MODEL`, `LLM_API_KEY` | Served model alias and API key, when required |
+
+Create the runtime and source directories, then run the following. Substitute the path to your deployment environment file.
+
+```sh
+docker compose --env-file .env.deploy --profile build build worker api frontend
+docker compose --env-file .env.deploy up -d api frontend
+read -r -s STUDIO_PASSWORD
+printf '%s\n' "$STUDIO_PASSWORD" | docker compose --env-file .env.deploy exec -T api npm run admin -- --username scientist
+unset STUDIO_PASSWORD
 ```
 
-### Step 4: Run the Backend Server
-```bash
-PYTHONPATH=backend python3 backend/main.py
-```
-The server will start at `http://localhost:8080`.
+Use a password of at least 12 characters. The API and frontend bind to host loopback ports 8787 and 8088. Put your reverse proxy in front of them and disable buffering for the API event stream.
 
-### Step 5: Access the Interfaces
-- **Chat Interface**: Navigate to `http://localhost:8080`
-- **Visual Canvas Drawer**: Navigate to `http://localhost:8080/drawer`
-- **System Telemetry**: Check health and token metrics at `http://localhost:8080/system-info`
+## Checks for contributors
 
----
-
-## 5. Running Automated Verification & Tests
-
-The test suite is divided into fast, offline unit/competency tests and live LLM evaluation benchmarks:
-
-```bash
-# Run all offline unit tests (33 tests, ~0.5s execution)
-PYTHONPATH=backend python3 backend/tests/run_unit_tests.py
-
-# Update the graphify knowledge graph after code modifications
-graphify update .
-```
-
----
-
-## 6. Credits & Collaboration
-
-This platform was developed as a thesis research project by three students of the **Erasmus Mundus Joint Master Degree Programme on the Engineering of Data-intensive Intelligent Software Systems (EDISS)**, carried out in collaboration with the **Istituto Zooprofilattico Sperimentale dell'Abruzzo e del Molise "G. Caporale" (IZS Teramo)**:
-- **Martinus Grady** — Lead Architecture & Agent Engineering ([@mgradyn](https://github.com/mgradyn))
-- **Ligan Cai** — Co-Author & Evaluation ([@Tsailgan](https://github.com/Tsailgan))
-- **Zeynal Mardanli** — Co-Author & Frontend ([@Lshiroc](https://github.com/Lshiroc))
+Run `npm test` and `npm run build` after installing the tools above. See [LICENSE](LICENSE) for reuse terms.

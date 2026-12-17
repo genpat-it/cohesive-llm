@@ -1,0 +1,27 @@
+{
+  "name": "izs-nextflow-agent-v2",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "npm run dev -w frontend --",
+    "dev:api": "npm run dev -w backend",
+    "dev:demo": "node --import tsx backend/studio/server.ts --demo",
+    "build": "npm run build --workspaces",
+    "test": "npm run test -w backend",
+    "admin": "tsx backend/src/cli.ts admin",
+    "verify-workflow": "tsx backend/src/cli.ts verify-workflow"
+  },
+  "devDependencies": {
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "@types/node": "24.10.0"
+  }
+}

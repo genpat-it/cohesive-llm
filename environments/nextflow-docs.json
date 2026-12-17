@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/nextflow-io/nextflow",
+  "releases": {
+    "26.04.6": "232b60569865e9a4577e48c1955409238359d6ca",
+    "26.10.5": "de707574a458f4f762310e9563b8c245f9be054f"
+  }
+}

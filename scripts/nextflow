@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+TOOL_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TOOL_VERSION="${NXF_VER:-${NEXTFLOW_VERSION:-26.10.5}}"
+case "$TOOL_VERSION" in 26.04.6|26.10.5) ;; *) echo 'Unsupported pinned Nextflow version' >&2; exit 2;; esac
+if [ -f "$TOOL_ROOT/.tools/nextflow-$TOOL_VERSION.jar" ]; then
+  NATIVE=("${JAVA_BIN:-java}")
+  if [ -n "${IZS_SCRATCH:-}" ]; then
+    NATIVE+=("-Djava.io.tmpdir=$IZS_SCRATCH" "-Djna.tmpdir=$IZS_SCRATCH")
+  fi
+  NATIVE+=(--add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED -jar "$TOOL_ROOT/.tools/nextflow-$TOOL_VERSION.jar")
+else
+  NATIVE=("$TOOL_ROOT/.tools/nextflow-$TOOL_VERSION-dist")
+fi
+if [ -n "${IZS_NATIVE_CAPTURE_DIR:-}" ] && [ -n "${IZS_NATIVE_CAPTURE_NODE:-}" ]; then
+  exec "$IZS_NATIVE_CAPTURE_NODE" --import "$TOOL_ROOT/node_modules/tsx/dist/loader.mjs" "$TOOL_ROOT/scripts/native-nextflow-capture.ts" "$TOOL_VERSION" "${NXF_SYNTAX_PARSER:-v2}" "${#NATIVE[@]}" "${NATIVE[@]}" "$@"
+fi
+exec "${NATIVE[@]}" "$@"

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+DOC_TOOL_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$DOC_TOOL_ROOT"
+exec node --import tsx "$DOC_TOOL_ROOT/scripts/nextflow-docs.ts" "$@"

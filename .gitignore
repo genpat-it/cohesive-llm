@@ -1,73 +1,19 @@
-# Secrets & Environment
+node_modules/
+node_modules
+**/dist/
 .env
-.env.*
-!.env.example
-
-# Generated configs & database
-caddy/Caddyfile
-*.db
-*.sqlite
-*.sqlite3
-
-# Python & virtual environments
+.env.local
+.runtime/
+data/
+.tools/
+.tools
+results/
+*.tsbuildinfo
 __pycache__/
 *.pyc
-*.pyo
-*.pyd
-.Python
-venv/
-.venv/
-backend/venv/
-backend/.venv/
-*.egg-info/
-.pytest_cache/
-.ruff_cache/
-
-# OS & IDE
+.env.*
+!.env.example
 .DS_Store
-.idea/
-.vscode/
-cookies.txt
-.openwiki-temp/
-
-# Framework & Workflow runs
-.nextflow/
-.nextflow.log*
-work/
-nf_framework/
-downloads/
-scratch/
-results/
-report/
-chroma_db/
-*.log
-*.pid
-
-# Knowledge Graph & Agents
-graphify-out/
-.agents/
-
-# Root-level duplicate working copies (All backend code is in backend/)
-/core/
-/plugins/
-/ingestion/
-/tests/
-/main.py
-
-# Benchmark historical reports & logs
-**/tests/reports/*.csv
-**/tests/reports/*.md
-**/tests/reports/*.jsonl*
-**/tests/reports/*.json
-**/tests/reports/logs/
-
-# Benchmarking & Research artifacts (tracked in separate repos)
-cohesive-llm-benchmark-eval-full/
-izs-llm-main-original/
-debug_run.py
-fix_ann.py
-temp_*
-run_*.sh
-
-# Submodules / framework clones
-**/cohesive-ngsmanager/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

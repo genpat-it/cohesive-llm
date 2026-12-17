@@ -1,0 +1,32 @@
+{
+  "protocol": "nextflow-knowledge-graph-v1",
+  "graphify": {
+    "url": "https://github.com/Graphify-Labs/graphify",
+    "commit": "5eedffa87476a063a05bed96f17275ed63f05c1a",
+    "license": "Apache-2.0; retain upstream LICENSE and NOTICE, including prior MIT portions",
+    "importedApis": [
+      "graphify.validate.assert_valid",
+      "graphify.build.build_from_json",
+      "graphify.serve._query_graph_text"
+    ],
+    "buildSha256": "91a62b1ec6dadb26c34b19dce6b16b40d7770092a4f4aaaaa713b95434c0235f",
+    "querySha256": "cbd09019981a1785411b98f9aea75c70139ef0e0953406e1e07909f952528455"
+  },
+  "parser": {
+    "url": "https://github.com/nextflow-io/tree-sitter-nextflow",
+    "commit": "3b6abd672d3b821105fd39a5b1761b09bf222d22",
+    "license": "MIT",
+    "version": "0.4.0",
+    "testedMacOSBinarySha256": "5eb368ac3944c0a2b45e7f4671182fd14c267790db8445a27c9bb450e8e87b3f"
+  },
+  "pythonPackages": {
+    "tree-sitter": "0.25.2",
+    "tree-sitter-nextflow": "0.4.0",
+    "networkx": "3.4.2"
+  },
+  "defaultPaths": {
+    "checkout": ".tools/graphify/checkout",
+    "dependencies": ".tools/graphify/python",
+    "python": ".tools/tree-sitter-python/bin/python"
+  }
+}

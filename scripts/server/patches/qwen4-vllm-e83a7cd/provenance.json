@@ -1,0 +1,25 @@
+{
+  "vllmCommit": "e83a7cd0880af59aeac496be5c75aa9d4c1d53f4",
+  "patches": [
+    {
+      "file": "qwen4_dflash2_taps.diff",
+      "sha256": "1383a994073a6f8e56aab82e6c4724b6752aca4e59bb4382851553da0cca93bd",
+      "source": "tonyd2wild/Qwen4-35B-A3B-RTX3090",
+      "revision": "f096eabd229052461170fb5c08299ec042713146",
+      "applyDirectory": null,
+      "patchedFiles": [
+        "vllm/model_executor/models/config.py",
+        "vllm/models/qwen4_exp/nvidia/model.py"
+      ]
+    }
+  ],
+  "preimageSha256": {
+    "vllm/model_executor/models/config.py": "d9cac8f44f6f33c4b28a751de690d57aca70f90267852c845b638e1069354cbd",
+    "vllm/models/qwen4_exp/nvidia/model.py": "e8519db0ead8818c05136b90f19a5e16ffae884a4752250c3cc2880629ed1541"
+  },
+  "combinedSha256": {
+    "vllm/model_executor/models/config.py": "733ecb84d04867e2dd8a9fef3fa5cf21e72f63417125693b18dbe1ec6c7efe00",
+    "vllm/models/qwen4_exp/nvidia/model.py": "bc64b494173b4aaa94e1dc40909c02056df69e52585bbeb364106615344ee455"
+  },
+  "validation": "All three copied patches applied sequentially without fuzz to exact source file copies. Four Python files parsed under the Python 3.12 grammar. No GPU or in-process runtime test."
+}
