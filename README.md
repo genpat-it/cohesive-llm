@@ -1,95 +1,139 @@
-# Cohesive LLM v2
+# Cohesive LLM v2 — Nextflow Workflow Studio
 
-Cohesive LLM is a self-hosted workspace for Nextflow DSL2. You can discuss an analysis, ask the assistant to write or edit a workflow, and inspect the saved code and outputs. Import a project from a ZIP file or a public Git repository, or start with an empty project.
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-## Architecture
+Cohesive LLM is a self-hosted workspace for discussing, building, and checking Nextflow DSL2 workflows. Import a project from a ZIP file or a public Git repository, or start with an empty project.
 
-```mermaid
-flowchart LR
-    A["Workflow Studio"] --> B{"Auto"}
-    B --> C["Discussion · read-only"]
-    B --> D["Workflow assistant"]
-    C --> E["Project and source lookup"]
-    D --> F["Saved Nextflow project"]
-    F --> G["Code and visual editor"]
-    F --> H["Run or verify in Nextflow"]
-    H --> I["Logs, results and findings"]
-    I -->|"Finding during chat"| D
-    C <--> J["Qwen4 endpoint"]
-    D <--> J
+> [!TIP]
+> Connect any model served through an OpenAI-compatible Chat Completions endpoint with streaming tool calls. We use **Qwen4-35B-A3B**. See the [Qwen4 setup on an L40S](docs/qwen4.md) to reproduce our deployment.
+
+---
+
+## 1. System Overview & Key Capabilities
+
+- **Chat.** Auto selects read-only discussion for questions and workflow tools for requests to create, edit, or run code. You can also choose the mode yourself.
+- **Workflow editor.** Expand a subworkflow, select a connection to find its source, or change a supported setting. Review the code change before applying it.
+- **Run and Verify.** Run executes the saved workflow and shows the logs. Verify also checks supported output requirements and reports findings and unverified items. A finding during chat can prompt the assistant to edit and check again.
+- **Source reuse.** Work with your own Nextflow projects. Install the [IZS library](https://github.com/genpat-it/cohesive-ngsmanager) separately if you want to look up its components.
+
+## 2. Architecture
+
+Auto selects the tools available for each message. Both paths use the configured model through Pi. The figure shows the self-hosted setup from the PipaBio paper.
+
+![Automatic selection of read-only discussion and workflow tools in Studio](docs/figures/auto-routing.png)
+
+Saved edits appear in the editor and workflow view. The scientist can run or verify the project from the workspace. The second figure shows where the assistant can act on a finding during chat.
+
+![Workflow Studio architecture showing the saved workflow, editor, Nextflow checks, and repair loop](docs/figures/workflow-studio.png)
+
+## 3. Repository Layout
+
+```text
+cohesive-llm/
+├── backend/       API, SQLite storage, and the Pi worker
+├── frontend/      Chat, code, diagrams, and checks
+├── shared/        Types shared by the API and frontend
+├── deploy/        Nginx configuration
+├── scripts/       Tool and source library installers
+├── environments/  Nextflow, parser, and graph dependency pins
+├── examples/      Sample project for trying Studio
+├── docs/          Model setup and paper figures
+└── compose.yaml   API, frontend, and worker images
 ```
 
-Auto selects discussion for questions and workflow tools for requests to create, edit, or run code. You can choose a mode yourself. The visual editor lets you expand a subworkflow, open the code behind a connection, and review a draft before applying or undoing an edit.
+## 4. Quickstart & Local Setup
 
-| Directory | Contents |
-| --- | --- |
-| `frontend/` | Chat, code, diagrams, and checks |
-| `backend/` | API, SQLite storage, and the Pi worker |
-| `scripts/`, `environments/` | Setup scripts and tool versions |
-| `examples/` | Small project for trying Studio |
-
-## Quickstart
-
-Install Node.js 24+, Python 3.11 or 3.12 with `venv`, Java 21+, Git, and ripgrep. Run these commands from the repository root.
+### Step 1 — Clone the v2 branch
 
 ```sh
 git clone --branch v2 https://github.com/genpat-it/cohesive-llm.git
 cd cohesive-llm
+```
+
+### Step 2 — Configure the model
+
+Use these settings in `.env` for native development or in the Docker deployment file below.
+
+| Setting | Value |
+| --- | --- |
+| `LLM_BASE_URL` | OpenAI-compatible API base URL, usually ending in `/v1` |
+| `LLM_MODEL` | Model ID or alias served by the endpoint |
+| `LLM_API_KEY` | Endpoint key, or `local` for an unauthenticated local server |
+| `LLM_CONTEXT_TOKENS`, `LLM_OUTPUT_TOKENS` | Context window and response limit supported by the endpoint |
+
+`LLM_REQUEST_PROFILE=auto` uses Qwen settings for recognized Qwen IDs and standard Chat Completions for other IDs. Choose `openai` to explicitly use standard requests or `qwen4` for Qwen4 served under a custom alias. Use `LLM_TOKEN_LIMIT_FIELD` if the server specifically needs `max_tokens` or `max_completion_tokens`.
+
+We connect to `qwen4-35b-a3b-w4a16` at `http://127.0.0.1:18005/v1`. The [Qwen4 guide](docs/qwen4.md) covers the GPU setup, port forwarding, and endpoint check.
+
+### Step 3 — Start with Docker
+
+Install Docker Engine and Docker Compose. Create a runtime directory and a source library directory on the Docker host. From the repository root, create a local deployment file.
+
+```sh
+mkdir -p .runtime/hosted data/public
+cat > .env.deploy <<EOF_CONFIG
+IZS_HOST_RUNTIME=$PWD/.runtime/hosted
+IZS_HOST_SOURCES=$PWD/data/public
+COOKIE_SECURE=false
+LLM_BASE_URL=http://host.docker.internal:18005/v1
+LLM_MODEL=qwen4-35b-a3b-w4a16
+EOF_CONFIG
+```
+
+Use a model URL the worker container can reach. If the model has its own Docker network, set `WORKER_NETWORK` to that network and use the server name on it. If you change `STUDIO_PORT`, update `FRONTEND_ORIGINS` to match the browser URL.
+
+```sh
+docker compose --env-file .env.deploy --profile build build worker
+docker compose --env-file .env.deploy up -d --build api frontend
+read -r -s STUDIO_PASSWORD
+printf '%s\n' "$STUDIO_PASSWORD" | docker compose --env-file .env.deploy exec -T api npm run admin -- --username scientist
+unset STUDIO_PASSWORD
+```
+
+Use a password of at least 12 characters. Open **http://127.0.0.1:8088** and sign in. The frontend proxies API calls on the same origin. For access outside the host, use an HTTPS reverse proxy, set `FRONTEND_ORIGINS` to the public frontend origin, and set `COOKIE_SECURE=true`.
+
+### Step 4 — Start from source for development
+
+Install Node.js 24+, Python 3.11 or 3.12 with `venv`, Java 21+, Git, and ripgrep.
+
+```sh
 npm ci --ignore-scripts
 cp .env.example .env
 mkdir -p data/public
 python3 scripts/install-tools.py
 python3 scripts/install-parser.py
 python3 scripts/install_nextflow_graph.py
-```
-
-Connect to Qwen4 with the `LLM_BASE_URL` and `LLM_MODEL` settings in `.env`. The example uses the forwarded address `http://127.0.0.1:18005/v1` and the alias `qwen4-35b-a3b-w4a16`. Start or forward the model endpoint first. See the [Qwen4 setup](docs/qwen4.md) for the GPU server and SSH commands.
-
-```sh
-curl -fsS http://127.0.0.1:18005/v1/models
 npm run dev:demo
 ```
 
-In a second terminal, run `npm run dev`. Open **http://127.0.0.1:5173** and sign in with **admin / admin**. The local demo uses `.runtime/demo` for its database and projects.
+In a second terminal, run `npm run dev`. Open **http://127.0.0.1:5173** and sign in to the local demo with **admin / admin**. Demo projects are saved in `.runtime/demo`.
 
-To make IZS modules available for source lookup, run `bash scripts/install-izs-sources.sh`. This downloads the pinned [cohesive-ngsmanager](https://github.com/genpat-it/cohesive-ngsmanager) source to `data/public/izs`. Studio manages its own accounts and projects in SQLite.
+### Step 5 — Open a workflow
 
-### Try a workflow
+Zip the contents of `examples/sample-runs` and import them in Studio. In **Workflow**, expand `GROUP_RUNS` to see how three input rows are grouped under two samples.
 
-Create a ZIP file and import it in Studio.
+- **Run workflow** shows both samples in the full report and one in the review list.
+- In the visual editor, use **Inputs** to change the minimum from two runs to one. Review and apply the change. The review list now includes both samples. Undo restores the previous setting.
+- **Verify current workflow** opens the execution and output findings in **Checks**.
 
-```sh
-(cd examples/sample-runs && zip ../../sample-runs.zip main.nf samples.csv)
-```
- Open **Workflow** to see how three input rows are grouped under two samples. Expand `GROUP_RUNS` to see the grouping steps.
+Run `bash scripts/install-izs-sources.sh` if you want to make the pinned IZS modules available for source lookup.
 
-- **Run workflow** launches Nextflow. The log shows two samples in the full report and one in the review list.
-- **Verify current workflow** runs the saved workflow in a temporary copy when a fresh check is needed. Open **Checks** for the findings and any requirements that remain unverified.
-- Open **Inputs** in the visual editor. Change the minimum from two runs to one and check the draft. After applying and running, the review list should contain both samples. Undo restores the previous setting.
+## 5. Running Automated Verification & Tests
 
-## Deploy
-
-Use Docker on a host that can reach the model endpoint. Keep project storage on a persistent volume and serve the frontend and API on HTTPS subdomains of the same domain. Set these values in a deployment environment file.
-
-| Setting | Value |
-| --- | --- |
-| `FRONTEND_ORIGINS`, `VITE_API_URL` | HTTPS frontend and API origins, respectively |
-| `IZS_HOST_RUNTIME`, `IZS_HOST_SOURCES` | Absolute directories on the Docker host. Use a dedicated source library directory. |
-| `LLM_BASE_URL` | OpenAI-compatible URL reachable from both the API and worker containers |
-| `LLM_MODEL`, `LLM_API_KEY` | Served model alias and API key, when required |
-
-Create the runtime and source directories, then run the following. Substitute the path to your deployment environment file.
+Some source checks use the pinned IZS library.
 
 ```sh
-docker compose --env-file .env.deploy --profile build build worker api frontend
-docker compose --env-file .env.deploy up -d api frontend
-read -r -s STUDIO_PASSWORD
-printf '%s\n' "$STUDIO_PASSWORD" | docker compose --env-file .env.deploy exec -T api npm run admin -- --username scientist
-unset STUDIO_PASSWORD
+bash scripts/install-izs-sources.sh
+npm test
+npm run build
 ```
 
-Use a password of at least 12 characters. The API and frontend bind to host loopback ports 8787 and 8088. Put your reverse proxy in front of them and disable buffering for the API event stream.
+The app tests cover login, project editing, model requests, diagrams, and verification. Model tests use fixture responses. To check a new model server, ask Studio to read a file in a sample project and return a value from it.
 
-## Checks for contributors
+## 6. Credits & Collaboration
 
-Run `npm test` and `npm run build` after installing the tools above. See [LICENSE](LICENSE) for reuse terms.
+Cohesive LLM began as an [EDISS](https://www.master-ediss.eu/) thesis research project in collaboration with IZS Teramo. The original collaboration includes [Martinus Grady Naftali](https://github.com/mgradyn), [Ligan Cai](https://github.com/Tsailgan), and [Zeynal Mardanli](https://github.com/Lshiroc). The architecture figures are from the PipaBio manuscript.
+
+[MIT license](LICENSE)

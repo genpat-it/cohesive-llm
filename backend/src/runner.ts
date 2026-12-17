@@ -15,7 +15,7 @@ export async function launchWorker(request:WorkerRequest,emit:(kind:string,data:
    // The controller may hold scorer paths, credentials and experiment metadata.
    // Preserve only variables used for inference, public tooling and native execution.
    const keys=['PATH','LANG','LC_ALL','LC_CTYPE','TZ','JAVA_HOME','JAVA_BIN','NEXTFLOW_JAR','NEXTFLOW_LSP_JAR','NXF_OFFLINE','RG_BINARY','GRAPH_PYTHON','GRAPHIFY_CHECKOUT','GRAPH_DEPENDENCIES',
-    'HOST','IZS_CONTROLLER_MODE','IZS_LOCAL_WORKER','IZS_TRUSTED_LOCAL_WORKER','IZS_PI_INFERENCE_PROFILE','IZS_KEV_URL','LLM_BASE_URL','LLM_MODEL','LLM_API_KEY','LLM_OUTPUT_TOKENS','LLM_ENABLE_THINKING','MAX_MODEL_CALLS','JOB_TIMEOUT_MS'];
+    'HOST','IZS_CONTROLLER_MODE','IZS_LOCAL_WORKER','IZS_TRUSTED_LOCAL_WORKER','IZS_PI_INFERENCE_PROFILE','IZS_KEV_URL','LLM_BASE_URL','LLM_MODEL','LLM_API_KEY','LLM_OUTPUT_TOKENS','LLM_CONTEXT_TOKENS','LLM_REQUEST_PROFILE','LLM_TOKEN_LIMIT_FIELD','LLM_ENABLE_THINKING','MAX_MODEL_CALLS','JOB_TIMEOUT_MS'];
    env={};
    for(const key of keys)if(process.env[key]!==undefined)env[key]=process.env[key];
    env.IZS_ISOLATED_STUDY_WORKER='1';
@@ -33,10 +33,14 @@ export async function launchWorker(request:WorkerRequest,emit:(kind:string,data:
  else{
   exe='docker';const id=`izs-${request.sessionId}-${Date.now()}`;
   const owner=await stat(request.cwd);
-  args=['run','--rm','-i','--name',id,'--init','--user',`${owner.uid}:${owner.gid}`,'--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','160','--cpus','2','--memory','4g','--read-only','--tmpfs','/tmp:rw,nosuid,size=512m','--add-host','host.docker.internal:host-gateway','--mount',`type=bind,source=${request.cwd},target=/workspace`,'--mount',`type=bind,source=${request.state},target=/state`,'--mount',`type=bind,source=${config.publicSources},target=/references,readonly`,'--env','LLM_BASE_URL','--env','LLM_MODEL','--env','LLM_API_KEY','--env','LLM_ENABLE_THINKING','--env','LLM_OUTPUT_TOKENS','--env','IZS_PI_INFERENCE_PROFILE','--env','NXF_SYNTAX_PARSER','--env','NEXTFLOW_VERSION','--env','MAX_MODEL_CALLS',config.workerImage];
+  args=['run','--rm','-i','--name',id,'--init','--user',`${owner.uid}:${owner.gid}`,'--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','160','--cpus','2','--memory','4g','--read-only','--tmpfs','/tmp:rw,nosuid,size=512m','--add-host','host.docker.internal:host-gateway','--mount',`type=bind,source=${request.cwd},target=/workspace`,'--mount',`type=bind,source=${request.state},target=/state`,'--mount',`type=bind,source=${config.publicSources},target=/references,readonly`,'--env','LLM_BASE_URL','--env','LLM_MODEL','--env','LLM_API_KEY','--env','LLM_ENABLE_THINKING','--env','LLM_OUTPUT_TOKENS','--env','LLM_CONTEXT_TOKENS','--env','LLM_REQUEST_PROFILE','--env','LLM_TOKEN_LIMIT_FIELD','--env','IZS_PI_INFERENCE_PROFILE','--env','NXF_SYNTAX_PARSER','--env','NEXTFLOW_VERSION','--env','MAX_MODEL_CALLS',config.workerImage];
+  if(config.workerNetwork)args.splice(1,0,'--network',config.workerNetwork);
   env.LLM_BASE_URL=config.modelUrl.replace(/\/\/(localhost|127\.0\.0\.1)(?=[:/])/,'//host.docker.internal');env.LLM_MODEL=config.model;env.LLM_API_KEY=config.modelKey;env.NEXTFLOW_VERSION=request.options?.version??config.nextflow;env.MAX_MODEL_CALLS=String(config.maxCalls);
   env.LLM_ENABLE_THINKING=String(config.thinking);
   env.LLM_OUTPUT_TOKENS=String(config.outputTokens);
+  env.LLM_CONTEXT_TOKENS=String(config.context);
+  env.LLM_REQUEST_PROFILE=config.requestProfile;
+  if(config.tokenLimitField)env.LLM_TOKEN_LIMIT_FIELD=config.tokenLimitField;
   if(config.inferenceProfile)env.IZS_PI_INFERENCE_PROFILE=JSON.stringify(config.inferenceProfile);
   env.NXF_SYNTAX_PARSER=request.options?.parser??config.parser;
   request={...request,cwd:'/workspace',state:'/state'};

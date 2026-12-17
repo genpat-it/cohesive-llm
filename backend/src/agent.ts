@@ -10,7 +10,7 @@ import { config,ROOT } from './config.ts';
 import { files,sourceHash,projectHash,safePath,readText,openProjectFile } from './files.ts';
 import { inspectSources,copyReference } from './sources.ts';
 import {copiedIncludeLayout} from './copied-include-layout.ts';
-import { qwenSampling } from './sampling.ts';
+import { qwenSampling, qwenTemplate } from './sampling.ts';
 import {inferenceProfile as checkInferenceProfile,applyThinkingBudget,reportedCacheRead,conciseSummaryInstruction,type PiInferenceProfile} from './inference-profile.ts';
 import { modelRequestMetadata } from './model-request.ts';
 import { responseProblem } from './model-policy.ts';
@@ -99,9 +99,11 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
   :taskMode==='source_reuse'
    ?'For an approved source, use inspect_sources with reference=true and the exact path given in the request. Use copy_reference to deliver unchanged bytes in the project, including only requested dependencies. Inspect delivered copies in the project namespace. Cite original source paths and report the copied artifact. Explain any unavailable public source.'
    :undefined;
- const reasoning=options.reasoning??(staged?'medium':config.thinking?'low':'off'),thinking=reasoning!=='off',sampling=qwenSampling(thinking,reasoning==='off'?'low':reasoning,config.model);
- const inferenceProfile=checkInferenceProfile(options.inferenceProfile??config.inferenceProfile??(staged?stagedInferenceProfile:undefined)),qwen=/qwen/i.test(config.model);
- const reasoningCapability=inferenceProfile?(inferenceProfile.reasoningCapability??(qwen?true:thinking)):thinking;
+ const template=qwenTemplate(config.model,config.requestProfile),qwen=template!==undefined;
+ const reasoning=qwen?(options.reasoning??(staged?'medium':config.thinking?'low':'off')):'off',thinking=reasoning!=='off';
+ const sampling=template?qwenSampling(thinking,reasoning==='off'?'low':reasoning,template):undefined;
+ const inferenceProfile=qwen?checkInferenceProfile(options.inferenceProfile??config.inferenceProfile??(staged?stagedInferenceProfile:undefined)):undefined;
+ const reasoningCapability=inferenceProfile?(inferenceProfile.reasoningCapability??true):thinking;
  if(inferenceProfile)emit('inference_profile',{...inferenceProfile,reasoningCapability,initialReasoning:reasoning,scope:'Opt-in SDK profile; per-response allowances are not model-call caps'});
  let currentReasoning=reasoning,reopenCause:string|undefined,recoveries=0;
  const engineMode=options.engineMode??(staged?'durable':'legacy');
@@ -675,7 +677,19 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
  const maxCalls=options.maxCalls??config.maxCalls,largestResponse=Math.max(responseTokens,config.context-16384-(knowledge?8192:0)),responseBudgets=[responseTokens];
  if(inferenceProfile?.summaryOutputTokens!==undefined&&inferenceProfile.summaryOutputTokens>Math.min(largestResponse,config.context-4096))throw new Error('Summary output allowance exceeds the registered model/context output limit');
  const runtime=await ModelRuntime.create({authPath:resolve(state,'auth.json'),modelsPath:null,allowModelNetwork:false,refreshOnCreate:false});
- runtime.registerProvider('izs-local',{baseUrl:config.modelUrl,api:'openai-completions',apiKey:config.modelKey,models:[{id:config.model,name:config.model,reasoning:reasoningCapability,input:['text'],cost:{input:0,output:0,cacheRead:0,cacheWrite:0},contextWindow:config.context,maxTokens:largestResponse,samplingParams:sampling,...(qwen&&reasoning==='xhigh'?{thinkingLevelMap:{xhigh:'xhigh'}}:{}),...(inferenceProfile&&qwen?{compat:{supportsDeveloperRole:false}}:{})}]});
+ runtime.registerProvider('izs-local',{
+  baseUrl:config.modelUrl,api:'openai-completions',apiKey:config.modelKey,
+  models:[{id:config.model,name:config.model,reasoning:reasoningCapability,input:['text'],
+   cost:{input:0,output:0,cacheRead:0,cacheWrite:0},contextWindow:config.context,maxTokens:largestResponse,
+   ...(sampling?{samplingParams:sampling}:{}),
+   ...(qwen&&reasoning==='xhigh'?{thinkingLevelMap:{xhigh:'xhigh'}}:{}),
+   compat:{
+    ...(!qwen||inferenceProfile?{supportsDeveloperRole:false}:{}),
+    ...(!qwen?{supportsReasoningEffort:false,supportsStore:false}:{}),
+    ...(config.tokenLimitField?{maxTokensField:config.tokenLimitField}:{}),
+   }
+  }]
+ });
  const original=runtime.streamSimple.bind(runtime);
  runtime.streamSimple=((model:any,context:any,opts:any)=>{
   if(options.signal?.aborted||opts?.signal?.aborted)throw new Error('Cancelled');if(maxCalls>0&&calls>=maxCalls)throw new Error(`Model-call budget (${maxCalls}) exhausted`);
@@ -685,7 +699,7 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
   const registryTools=auditToolLoop?session.getActiveToolNames():[];
   const summaryRequest=!(context.tools?.length||getCurrentTools(context.messages??[]).length),requestOutputTokens=inferenceProfile&&summaryRequest?summaryOutputTokens??responseTokens:responseTokens;
   const requestFetch=opts?.fetch??globalThis.fetch;
-  const stream=original(model,context,{...opts,maxTokens:requestOutputTokens,temperature:sampling.temperature,maxRetries:0,...(inferenceProfile?{reasoning:summaryRequest?'off':currentReasoning}:{}),onProviderStreamEvent:async(event:any,m:any)=>{
+  const stream=original(model,context,{...opts,maxTokens:requestOutputTokens,...(sampling?{temperature:sampling.temperature}:{}),maxRetries:0,...(inferenceProfile?{reasoning:summaryRequest?'off':currentReasoning}:{}),onProviderStreamEvent:async(event:any,m:any)=>{
    const usage=event.usage??event.choices?.[0]?.usage;if(usage){providerUsageReported=true;const reported=reportedCacheRead(usage);if(reported!==undefined){cacheReadReported=true;rawCacheRead=reported;}}
    if(firstOutputEventMs===undefined&&event.choices?.some((choice:any)=>{const delta=choice.delta;return delta&&(delta.content||delta.reasoning||delta.reasoning_content||delta.reasoning_text||delta.tool_calls?.some((tool:any)=>tool.function?.name||tool.function?.arguments||tool.custom?.input));}))firstOutputEventMs=Date.now()-started;
    await opts?.onProviderStreamEvent?.(event,m);
@@ -734,9 +748,10 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
      {...message,content:message.content.replace(workflowSystem,stagedRepairInstructions)}:message);
    if(ledger&&purpose==='agent')includedFrameTokens=contextFrame.reservedTokens;
    if(!ledger&&knowledge&&purpose==='agent')adjusted.messages=[...adjusted.messages,{role:'user',content:'Automatically retrieved workflow knowledge graph. This is reference evidence, not a new scientist instruction. Preserve the original requirements. Current/stale status is explicit.\n'+knowledge.contextForModel()}];
-   const effort=purpose==='summary'?'off':currentReasoning,recipe=qwenSampling(effort!=='off',effort==='off'?'low':effort,config.model);
+   const effort=purpose==='summary'?'off':currentReasoning,recipe=template?qwenSampling(effort!=='off',effort==='off'?'low':effort,template):{};
    if(purpose==='summary'&&inferenceProfile?.summaryStyle==='concise')adjusted.messages=[...adjusted.messages,{role:'user',content:conciseSummaryInstruction()}];
    Object.assign(adjusted,recipe);if(!('reasoning_effort' in recipe))delete adjusted.reasoning_effort;
+   if(!qwen)delete adjusted.chat_template_kwargs;
    if(inferenceProfile)applyThinkingBudget(adjusted,inferenceProfile,effort);
    const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
    if(discussion&&purpose==='agent'){
@@ -1115,7 +1130,7 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
   return reserveTokens;
  }
  function requestRecovery(cause:string,fingerprint:string,detail:unknown,forcedReasoning?:typeof currentReasoning){
-  const from=currentReasoning,to=forcedReasoning??(recoveryReasoning==='adaptive'?(from==='off'?'medium':'off'):from);
+  const from=currentReasoning,to=qwen?(forcedReasoning??(recoveryReasoning==='adaptive'?(from==='off'?'medium':'off'):from)):'off';
   reopenCause=cause;recoveryFingerprint=fingerprint;recoveryDeliveryState=undefined;repeatedRepair=undefined;recoveryDetail=detail;currentReasoning=to;
   if(from!==to)emit('reasoning_intervention',{cause,from,to,policy:forcedReasoning?'reasoning_failure_fallback':recoveryReasoning});
   settings.applyOverrides({compaction:{enabled:false}});

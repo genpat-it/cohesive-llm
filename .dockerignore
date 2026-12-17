@@ -12,3 +12,7 @@ backend/test
 !.env.example
 frontend/test
 smoke-v2.mjs
+docs
+examples
+*.zip
+.github

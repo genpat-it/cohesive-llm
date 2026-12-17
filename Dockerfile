@@ -9,14 +9,14 @@ ENV JAVA_HOME=/opt/java/openjdk PATH=/app/scripts:/opt/java/openjdk/bin:$PATH NX
 WORKDIR /app
 
 FROM base AS tools
-RUN apt-get update && apt-get install -y --no-install-recommends python3-venv python3-dev build-essential \
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv python3-dev gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*
 COPY scripts scripts
 COPY environments environments
 RUN python3 scripts/install-tools.py \
     && python3 scripts/install-parser.py \
     && python3 scripts/install_nextflow_graph.py \
-    && rm -rf .tools/pip-cache .tools/tree-sitter-nextflow
+    && rm -rf .tools/pip-cache .tools/tree-sitter-nextflow /root/.cache
 
 FROM base AS runtime
 COPY package.json package-lock.json ./

@@ -165,3 +165,27 @@ test('real native optional failure is scoped on the provider wire without turnin
   const results=fake.requests[2].messages.filter((m:any)=>m.role==='tool').map((m:any)=>JSON.parse(m.content));assert.equal(results[0].status,'PASS');assert.equal(results[1].status,'FAIL');assert.equal(results[1].executionScope.optionalForThisGoal,true);assert.equal(results[1].executionScope.limitation.path,'/scripts/IZS_PUBLIC_SCOPE_HELPER_DOES_NOT_EXIST.sh');assert.ok(JSON.stringify(fake.requests[2].messages).includes('selected verification goal is stub'));
  }finally{config.modelUrl=old;await fake.close();await rm(root,{recursive:true,force:true});}
 });
+
+test('a standard Chat Completions endpoint can return a tool call without Qwen request fields',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'studio-compatible-model-')),cwd=join(root,'project'),state=join(root,'state');
+ await mkdir(cwd);
+ await writeFile(join(cwd,'main.nf'),'// studio tool response fixture\nworkflow {}\n');
+ const fake=await provider((_payload,call)=>call===1
+  ?tool('inspect_sources','project-read',{path:'main.nf'})
+  :{delta:{role:'assistant',content:'I inspected the workflow.'}});
+ const before={model:config.model,modelUrl:config.modelUrl,requestProfile:config.requestProfile,tokenLimitField:config.tokenLimitField};
+ Object.assign(config,{model:'custom-chat',modelUrl:fake.url,requestProfile:'auto',tokenLimitField:'max_tokens'});
+ try{
+  const result=await runAgent({cwd,state,taskMode:'discussion',prompt:'Explain main.nf',emit:()=>{}});
+  assert.match(result.text,/I inspected/);
+  assert.equal(fake.requests.length,2);
+  for(const payload of fake.requests){
+   assert.equal(payload.model,'custom-chat');
+   assert.ok(payload.max_tokens>0);
+   for(const name of ['chat_template_kwargs','reasoning_effort','thinking_token_budget','top_k','min_p','repetition_penalty'])
+    assert.ok(!(name in payload),name);
+  }
+  const observation=fake.requests[1].messages.find((m:any)=>m.role==='tool'&&m.tool_call_id==='project-read');
+  assert.match(observation.content,/studio tool response fixture/);
+ }finally{Object.assign(config,before);await fake.close();await rm(root,{recursive:true,force:true});}
+});
