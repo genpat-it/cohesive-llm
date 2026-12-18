@@ -27,7 +27,7 @@ export function verificationRevision(check?:WorkflowVerification) {
   return editorRevision(identity.projectHash,entry,{version:identity.version,parser:identity.parser});
 }
 
-export interface Span {start: number; end: number; text: string; type: string; key?: string; value?: Span; memberPath?: string[]; callSelection?: {start:number;end:number;names:string[]}}
+export interface Span {start: number; end: number; text: string; type: string; key?: string; value?: Span; singleListItem?: Span; memberPath?: string[]; callSelection?: {start:number;end:number;names:string[]}}
 export interface EditorGraphNode extends GraphNode {
   editor_owner?: string;
   editor_value?: Span;
@@ -579,7 +579,11 @@ export function projectGraph(extraction:GraphExtraction,entry:string,catalog:Wor
     for(const node of scopeNodes){
       for(const port of node.inputs){
         const site=inputs.get(node.id+':'+port.id)!;
-        const endpoint=resolveInput(site.span,node,port);
+        // A singleton list in Channel.from([x]) wraps a value, but still depends
+        // on x. Use its identifier for lookup only. Keep the port and edit span intact.
+        const item=node.kind==='input'&&port.id==='argument-0'&&(node.symbol==='from'||node.symbol==='fromList')
+          ?site.span.singleListItem:undefined;
+        const endpoint=resolveInput(item??site.span,node,port);
         if(!endpoint){
           const local=instances.get(node.id);
           if(local&&port.id==='receiver'){

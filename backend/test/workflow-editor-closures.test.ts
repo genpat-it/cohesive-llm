@@ -140,3 +140,35 @@ test('a parenthesized alias does not guess among multiple outputs or multiple bi
     assert.match(model.issues.join('\n'),/line \d+ .*Cannot resolve \(receipts\) from DESKS/);
   }
 });
+
+test('a stream created from a singleton list traces its take input without rewriting the list',async()=>{
+  for(const [factory,method,list] of [
+    ['Channel','from','[left]'],
+    ['channel','fromList','[ /* µ */ left ]'],
+  ]){
+    const expr=factory+'.'+method+'('+list+')';
+    const {get,preceding,model,text}=await inspect('  results = right.combine('+expr+')');
+    const stream=get(method)[0];
+    assert.equal(stream.kind,'input');
+    assert.equal(text(stream.source),expr);
+    assert.equal(stream.inputs[0].expression,list);
+    assert.equal(preceding(stream,'argument-0').label,'left');
+    assert.ok(model.edges.some(e=>e.from===stream.id&&e.to===get('combine')[0].id&&e.in==='argument-0'));
+  }
+});
+
+test('factory lists do not assign a producer to strings, multiple values or composite expressions',async()=>{
+  const literals=["['left']",'[left, right]','[[left]]','[left + right]','[unknown]','[]'];
+  const {get,model}=await inspect(literals.map((value,i)=>'  xs'+i+' = Channel.from('+value+')').join('\n')+'\n  results = right');
+  assert.equal(get('from').length,literals.length);
+  for(const stream of get('from'))assert.ok(!model.edges.some(e=>e.to===stream.id),stream.detail);
+});
+
+test('factory inputs still respect shadowed receivers and ambiguous local definitions',async()=>{
+  const shadow=await inspect('  def channel = right\n  results = channel.from([left])');
+  assert.ok(!shadow.get('from').some(node=>node.kind==='input'));
+  const {get,model}=await inspect('  xs = left.map { it }\n  xs = right.map { it }\n  results = Channel.from([xs])');
+  const stream=get('from')[0];
+  assert.ok(!model.edges.some(e=>e.to===stream.id));
+  assert.match(stream.inputs[0].diagnostic?.message??'',/multiple source definitions/);
+});

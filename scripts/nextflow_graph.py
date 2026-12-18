@@ -283,6 +283,14 @@ def editor_call(call, declaration, opaque_callbacks):
             if argument and item.type == 'named_argument':
                 argument['key'] = text(field(item, 'name'))
                 argument['value'] = editor_span(field(item, 'value'))
+            # Keep the whole list as the source site. Its only identifier, when
+            # present, can supply a data dependency for a channel factory.
+            if (argument and item.type == 'list' and receiver is not None
+                    and text(receiver) in {'Channel', 'channel'} and text(method) in {'from', 'fromList'}):
+                values = [child for child in item.named_children
+                          if child.type not in {'comment', 'line_comment', 'block_comment'}]
+                if len(values) == 1 and values[0].type == 'identifier':
+                    argument['singleListItem'] = editor_span(values[0])
             arguments.append(argument)
     property_access = bool(receiver and all(c.type not in {'?.', '*.'} for c in function.children))
     callback_literals = []
