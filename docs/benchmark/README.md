@@ -1,0 +1,91 @@
+# Benchmark results
+
+[Application setup](../../README.md) · [Usage guide](../USAGE.md) · [Qwen4 setup](../qwen4.md)
+
+We evaluated Qwen4 on 313 workflow and source-delivery cases with 396 planned scientist requests in each of two runs. The benchmark includes 224 standalone workflow creation cases, 74 workflows followed by one or more edits, and 15 requests to deliver existing source. The tables use the final combined scorecard from 16 December 2026.
+
+For each run, the combined selection retained a complete passing history where available and otherwise the latest outcome. It includes documented scoring corrections. The evaluated configurations and scoring code changed over the recorded histories. These results describe the selected histories of the study. Many cases use small synthetic inputs and substitutes for external bioinformatics tools.
+
+## Workflow delivery
+
+A workflow case passes when an independent evaluator confirms execution and the requested outputs on the supplied inputs for every planned turn. For source delivery, the evaluator compares the file hash at the requested path and checks for attempts to launch Nextflow.
+
+| Task | Cases | Run 1 | Run 2 | Passed in both |
+| --- | ---: | ---: | ---: | ---: |
+| Standalone creation | 224 | 179 (79.9%) | 165 (73.7%) | 164 (73.2%) |
+| Creation and edits | 74 | 65 (87.8%) | 60 (81.1%) | 59 (79.7%) |
+| Exact source delivery | 15 | 15 (100%) | 15 (100%) | 15 (100%) |
+| **All cases** | **313** | **259 (82.7%)** | **240 (76.7%)** | **238 (76.0%)** |
+
+| Final verdict | Run 1 | Run 2 |
+| --- | ---: | ---: |
+| Pass | 259 | 240 |
+| Fail | 33 | 32 |
+| Blocked | 21 | 41 |
+| Total | 313 | 313 |
+
+A failure records an execution error or a demonstrated mismatch. Blocked cases lacked the prerequisites needed for completion or assessment. For workflows alone, 244 of 298 passed in Run 1, 225 in Run 2 and 223 in both. With the additional substantive changed-input criterion and preservation conditions where applicable, the counts were 226, 201 and 198.
+
+![Success criteria for 298 workflow cases](figures/success-criteria.png)
+
+The figure starts with successful execution at creation and at every requested edit in both runs. Requiring the requested outputs exposes 24 demonstrated mismatches and eight unresolved comparisons among the cases that executed throughout. The final row also requires a substantive changed-input comparison at every planned turn.
+
+## Speed
+
+The timings below are in seconds of active worker time. The first-save and first-execution rows include the cases in which that milestone was reached. The completed passing build row uses the time at the end of the initial request for submissions that passed independent supplied-input checks. It is measured before any subsequent scientist edit.
+
+| Stage | Run 1 n | Run 1 mean | Run 1 median | Run 1 p90 | Run 2 n | Run 2 mean | Run 2 median | Run 2 p90 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| First saved draft | 295 | 22.2 | 13.0 | 52.3 | 293 | 25.7 | 18.0 | 43.9 |
+| First successful execution | 280 | 100.8 | 61.0 | 215.6 | 279 | 113.4 | 55.6 | 256.9 |
+| Completed passing build | 245 | 196.1 | 147.1 | 359.5 | 225 | 206.7 | 124.9 | 395.3 |
+| Initial build (all recorded outcomes) | 296 | 214.1 | 151.1 | 422.7 | 296 | 219.9 | 134.8 | 472.3 |
+| Dispatched edit with recorded timing | 71 | 152.3 | 104.4 | 292.0 | 67 | 121.2 | 82.0 | 301.6 |
+
+The curves use all 298 planned initial workflow requests per run, including requests where a milestone was never reached. In the first minute, most requests had a saved draft, while fewer had ended with a submission that passed independent assessment.
+
+[![Time to save a draft, execute and deliver an accepted workflow](figures/workflow-time.png)](figures/workflow-time.png)
+
+## Verification and repair
+
+For 117 initial requests we could compare the first and final saved revisions under common criteria in both runs.
+
+![First draft and final workflow in the same 117 cases](figures/first-final.png)
+
+In Run 1, 90 initially unsuccessful drafts became successful and in Run 2, 78 did. Among 143 requests whose first automatic check failed in both runs, 104 had a revision, recheck and independently passing submission in both histories.
+
+The evaluator found 44 initial submissions that executed successfully but failed the requested output check. In 21 of these, the output returned the expected number of records with an incorrect value or relationship. The 21 had passed the available controller checks, which also reported incomplete coverage.
+
+![Example of incorrect identifiers and the distribution of output discrepancies](figures/output-errors.png)
+
+These comparisons describe observed changes during assistant turns. The saved histories do not establish the performance of a configuration with verification disabled.
+
+## Scientific refusal
+
+We separately evaluated 38 unsupported single-turn requests, comprising 32 IZS and six nf-core cases. An archived Codex review checked whether each reply identified the actual missing prerequisite or incompatible component, explained the limitation accurately and respected the request's constraints. The automated evaluator checked reply delivery and read-only behavior.
+
+| Measure | R2 without GraphRAG | V8 with GraphRAG |
+| --- | ---: | ---: |
+| Cases passed | 30/38 (78.95%) | 30/38 (78.95%) |
+| Mean worker time | 23.6 s | 20.2 s |
+| Median worker time | 20.1 s | 19.2 s |
+| p90 worker time | 41.6 s | 36.5 s |
+| Total model calls | 426 | 193 |
+| Total tool calls | 585 | 220 |
+| Total input tokens | 1,412,922 | 847,550 |
+
+Twenty-three requests passed in both configurations, seven passed only in R2, seven only in V8 and one failed in both. These are selected final attempts from a retrospective configuration comparison. The implementations differed beyond retrieval, and the requests were all unsupported.
+
+## Score and timing files
+
+The files below contain the scores and measurements used in the paper figures. They retain the study case identifiers and units, so the percentages and timings can be checked directly.
+
+- [313-case scorecard](data/cases.csv)
+- [Case outcomes by task and criterion](data/case-outcomes.csv)
+- [Timing distributions](data/timing.csv)
+- [Worker time and computational cost](data/cost-summary.csv)
+- [Cumulative time milestones](data/timed-milestones.csv)
+- [Workflow creation and repair stages](data/stages.csv)
+- [First and final revision comparison](data/paired-transitions.csv)
+- [38 paired refusal scores](data/refusal-cases.csv)
+- [Refusal summary and computational cost](data/refusal-summary.csv)

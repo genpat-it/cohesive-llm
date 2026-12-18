@@ -17,7 +17,40 @@ Cohesive LLM is a self-hosted workspace for discussing, building, and checking N
 
 [![Expanded workspace showing how the input table feeds two reports](docs/screenshots/current/04-expanded-workflow.png)](docs/USAGE.md)
 
+| Inspect the sample and recorded outputs | Review a visual edit before applying |
+| --- | --- |
+| [![Expanded workflow and the selected sample](docs/screenshots/current/15-expanded-sample-evidence.png)](docs/screenshots/current/15-expanded-sample-evidence.png) | [![Reviewing a proposed change to the threshold](docs/screenshots/current/11-review-draft.png)](docs/screenshots/current/11-review-draft.png) |
+
 Follow the supplied [accession-summary project](examples/accession-summary/README.md) to discuss a sample table, inspect a workflow, review a visual edit, and check the saved result.
+
+---
+
+## Benchmark scores and speed
+
+We evaluated Qwen4 on 313 cases with 396 planned requests per run. These are the final combined records from two runs, including workflow creation, editing and exact source delivery.
+
+| Measure | Run 1 | Run 2 | Passed in both |
+| --- | ---: | ---: | ---: |
+| **All 313 cases** | **259/313 (82.7%)** | **240/313 (76.7%)** | **238/313 (76.0%)** |
+| Workflow creation | 179/224 (79.9%) | 165/224 (73.7%) | 164/224 (73.2%) |
+| Creation and edits | 65/74 (87.8%) | 60/74 (81.1%) | 59/74 (79.7%) |
+| Exact source delivery | 15/15 | 15/15 | 15/15 |
+| Workflows with changed-input checks | 226/298 (75.8%) | 201/298 (67.4%) | 198/298 (66.4%) |
+
+[![Workflow success under progressively stronger evaluation criteria](docs/benchmark/figures/success-criteria.png)](docs/benchmark/README.md#workflow-delivery)
+
+| Time in seconds (median / mean) | Run 1 | Run 2 |
+| --- | ---: | ---: |
+| First saved draft | 13.0 / 22.2 | 18.0 / 25.7 |
+| First successful execution | 61.0 / 100.8 | 55.6 / 113.4 |
+| Completed passing build | 147.1 / 196.1 | 124.9 / 206.7 |
+| Workflow edit | 104.4 / 152.3 | 82.0 / 121.2 |
+
+[![Time to a saved draft, successful execution and accepted submission](docs/benchmark/figures/workflow-time.png)](docs/benchmark/README.md#speed)
+
+On the separate 38-case refusal benchmark, both Qwen4 configurations passed 30 requests (78.95%). Median worker time was 20.1 s without GraphRAG and 19.2 s with GraphRAG.
+
+The results use selected final histories from the evaluated configurations, with synthetic fixtures and tool substitutes. Timings are conditional on reaching the measured stage. See the [benchmark results](docs/benchmark/README.md) for all scores, denominators, timing distributions and repair analysis.
 
 ---
 
