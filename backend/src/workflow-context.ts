@@ -62,7 +62,11 @@ export interface StagedCallerInclude {
  nextAction:string;
 }
 export interface WorkflowContextPacket {
- studioSources?:{previous:string[];libraries:string[];candidates:string[];symbols:string[];previews?:{path:string;text:string;partial:boolean}[]};
+ studioSources?:{
+  previous:string[];libraries:string[];candidates:string[];symbols:string[];
+  previews?:{path:string;text:string;partial:boolean}[];
+  offers?:{component:DraftComponent;files:string[]}[];
+ };
  draft?:DraftHandoff;
  partialDraft?:DraftHandoff;
  pendingInclude?:{detail:string;nextAction:string;copyItems:Array<{source:string;destination:string;sha256:string}>};
@@ -293,7 +297,10 @@ function studioSourcePlan(request:string,discussion:readonly string[],libraries:
  // A follow-up may refer to a proposed use. A mere question about a tool,
  // quoted example, or ambiguous list of alternatives never authorizes a copy.
  const proposed=/\b(?:(?:can|could|should|would|may) (?:we|you|i) (?:use|reuse|import|include)|(?:i|we) (?:want|need|plan) to (?:use|reuse|import|include))\b/i;
- const basis=confirms&&proposed.test(latest)&&(!prior.length||named(latest).length)?latest:selected;
+ const sameLibrary=!!library&&prior.length===1&&prior[0]===library&&named(latest).length===1;
+ const confirmsLibrary=sameLibrary&&request.length<160&&new RegExp(
+  '^(?:(?:yes|sure|so|ok(?:ay)?|please|now|then|great)[,.! ]+)*(?:create|build|implement|write|generate) (?:it|this|that) (?:using|with) (?:the )?'+escaped(library!)+'(?: (?:steps|modules|library))?[.! ]*$','i').test(request.trim());
+ const basis=(confirms||confirmsLibrary)&&proposed.test(latest)&&(!prior.length||named(latest).length)?latest:selected;
  // The benchmark hint parser also collects capitalized words later in a
  // clause. In ordinary prose those can be data values, e.g. "for Rome and
  // Bari". For automatic staging require a name in a component position.
@@ -307,13 +314,13 @@ function studioSourcePlan(request:string,discussion:readonly string[],libraries:
   for(const name of list?.match(/[A-Za-z_][\w-]*/g)??[])namedComponents.add(name);
  }
  const hints=sourceHints([basis],libraries).filter(hint=>
-  !/^(?:modules?|steps?|components?|tools?|repositories|functions?|workflows?)$/i.test(hint.query)&&
+  !/^(?:and|to|for|in|from|with|on|as|by|that|modules?|steps?|components?|tools?|repositories|functions?|workflows?)$/i.test(hint.query)&&
   (hint.exact||namedComponents.has(hint.query)&&(hint.required||/^(?:step_|module_|[A-Z][A-Z0-9]*_)/.test(hint.query))));
  if(!scope.length&&!previous.length&&!hints.length)return;
  const explicit=!ambiguous.test(basis)&&!supersedes.test(basis)&&scope.length<=1&&
   !/(?:^|\n)\s*(?:\x60\x60\x60|~~~|>)|"[^"]+"|‘[^’]+’|“[^”]+”|(?:^|\s)'[^']+'|\x60[^\x60]*\s[^\x60]*\x60/.test(basis)&&
   /\b(?:use|reuse|using|import|include|with|via|stage|from|integrate|connect|wire)\b/i.test(basis);
- return {previous,scope:scope.slice(0,3),hints:explicit?hints.filter(hint=>hint.query.length<=128).map(hint=>({...hint,library:hint.library??library,required:true,exact:true})):[]};
+ return {previous,scope:scope.slice(0,3),offerImports:explicit&&!!library&&named(basis).includes(library),hints:explicit?hints.filter(hint=>hint.query.length<=128).map(hint=>({...hint,library:hint.library??library,required:true,exact:true})):[]};
 }
 
 const escaped=(text:string)=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -501,7 +508,7 @@ export class WorkflowContext {
 
   try{
    const libraries=await inspectSources(this.options.cwd,{reference:true},this.options.publicSources);packet.items.push({kind:'reference_libraries',...libraries});packet.fullEvidence.push({kind:'reference_libraries',reference:true,result:libraries});
-   const {components,missingRequired}=await this.prepareReferences(libraries.libraries??[],packet,signal);
+   const {components,missingRequired}=await this.prepareReferences(libraries.libraries??[],packet,signal,!inventory.partial&&!names.has('main.nf'));
    const studio=this.options.studioAuthoringContext;
    if(!names.has('main.nf')&&components.length&&(studio?!inventory.partial:this.options.focusedFileBatch&&names.has('params.json'))){
     const files=[...new Set(components.flatMap(item=>item.files))];
@@ -512,6 +519,20 @@ export class WorkflowContext {
      if(missingRequired.length)packet.partialDraft=draft;
      else packet.draft=draft;
     }
+   }
+   // Standalone components often expose just a short input name. Include
+   // the actual transformation when no caller demonstrates its input shape.
+   if(packet.studioSources&&studio?.requireEntry&&(packet.draft||packet.partialDraft)){
+    const paths=components.filter(item=>!item.component.publicCaller).flatMap(item=>item.files);
+    const previews=[];
+    for(const path of new Set(paths)){
+     const source=packet.fullEvidence.find(item=>item.kind==='source'&&item.reference&&item.path===path);
+     const text=(source?.result as {source?:string}|undefined)?.source;
+     if(!text)continue;
+     previews.push({path,text:text.slice(0,900),partial:text.length>900});
+     if(previews.length===3)break;
+    }
+    if(previews.length)packet.studioSources.previews=previews;
    }
    if(this.options.focusedFileBatch&&names.has('main.nf')&&components.length){
     const resolved=await this.pendingCallerInclude('main.nf',signal);
@@ -615,7 +636,7 @@ export class WorkflowContext {
   return paths.sort((a,b)=>score(b)-score(a)||a.localeCompare(b)).filter(path=>path.length<=150).slice(0,10);
  }
 
- private async prepareReferences(libraries:string[],packet:WorkflowContextPacket,signal?:AbortSignal){
+ private async prepareReferences(libraries:string[],packet:WorkflowContextPacket,signal:AbortSignal|undefined,emptyEntry:boolean){
   const requests=this.options.requests??[];
   const repository=await this.requestedRepository(libraries,packet);
   const repositoryName=repository&&posix.basename(repository);
@@ -644,7 +665,21 @@ export class WorkflowContext {
      try{
       const file=await this.source(path,true,packet);
       packet.studioSources.previews.push({path,text:file.text.slice(0,900),partial:file.text.length>900});
-     }catch{packet.unknowns.push('Could not preview candidate '+path);}
+      // Make exact interfaces available for the first write. Ranking a path
+      // never stages it. Only a matching import in the saved entry can do so.
+      if(!emptyEntry||!studio?.requireEntry||!plan.offerImports)continue;
+      const inspected=await this.interfaces({kind:'interface',path,reference:true},packet,signal);
+      if(inspected.file.sha256!==file.sha256)continue;
+      const symbols=inspected.result.definitions?.filter((d:any)=>!d.hasError&&d.name&&
+       (d.type==='process_definition'||d.type==='workflow_definition')).map((d:any)=>d.name)??[];
+      const stem=posix.basename(path,'.nf');
+      const symbol=symbols.includes(stem)?stem:symbols.length===1?symbols[0]:undefined;
+      if(!symbol)continue;
+      const offer=await this.draftComponent(inspected,[path],symbol,packet,signal);
+      if(offer&&offer.files.every(name=>name.startsWith(scoped[0]+'/'))){
+       (packet.studioSources.offers??=[]).push({component:offer.component,files:offer.files});
+      }
+     }catch{cancelled(signal);packet.unknowns.push('Could not prepare candidate '+path);}
     }
    }
   }

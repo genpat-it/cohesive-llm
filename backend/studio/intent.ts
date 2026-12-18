@@ -28,6 +28,7 @@ const negatedAction = /\b(?:do not|don't|never|avoid|without|not asking (?:you )
 const futureAction = /\b(?:later(?: on)?(?=[.,!?]|$)|maybe later|at some point|some day|someday|wait for|for (?:now|today) (?:just|only|i only)|only (?:need|want) (?:a |an )?(?:quick )?(?:outline|plan|explanation|advice)|don't act|do not act|not (?:ready|authorizing|requesting)|just (?:consider|thinking)|before (?:making|applying) (?:a |any |the )?(?:change|edit)s?)\b/;
 const postponed = /\b(?:once (?:i|we) (?:say|approve|confirm)|(?:before|until) (?:i|we) (?:say|agree|confirm|approve)|(?:do not|don't|never) (?:do|perform|take|make) (?:any )?(?:work|actions?|anything|edits?|changes?)|wait (?:until|for)|(?:ask(?: me)?|explain|review|discuss) first|after (?:i|we) (?:confirm|agree|decide|approve)|(?:pending|until) (?:my |our )?(?:approval|confirmation)|before (?:i|we) (?:confirm|decide|approve)|(?:not|don't) (?:do (?:it|anything)|proceed|make (?:any )?(?:edits?|changes?)|alter (?:the |my )?(?:files?|project))|do nothing|(?:for|as) (?:a )?(?:discussion|hypothetical)|no (?:file |project )?(?:modifications?|alterations?)|hypothetically|suppose (?:we|i|you)|(?:only|just) (?:answer|advise|analyze|inspect)|(?:discuss|explain|review) only)\b/;
 const referringBack = /^(?:it|this|that|(?:the |this |that )?(?:plan|change|proposal|fix))(?:[.!?,]|$| (?:now|please|in|using|with|for|as|to|and)\b)/;
+const withDependency = /^(?:it|this|that|the plan) (?:using|with)\b/;
 
 // A coding request need not be a request for an executable root workflow.
 // Prefer the object of the instruction over a dependency mentioned later.
@@ -36,9 +37,14 @@ function entryIntent(action: string, subject: string, request: string): Scientis
   if (object && !['main.nf', './main.nf', 'workflow', 'pipeline'].includes(object)) return;
   const scope = request+' '+subject;
   if (/\b(?:import[- ]only|for import only|(?:no|without|omit|skip) (?:(?:an?|the) )?(?:(?:unnamed|executable) )?(?:entry|main\.nf))\b/.test(scope)) return;
-  if (/\b(?:workflow (?:module|template|config)|(?:in|as|to) (?!\.?\/?main\.nf\b)[\w./-]+\.nf)\b/.test(subject)) return;
+  if (/\b(?:workflow (?:module|template|config)|(?:in|as|to|under|at|into) (?!(?:\.\/)?main\.nf\b)[\w./-]+\.nf)\b/.test(subject)) return;
+  if (/\b(?:workflow|pipeline|main\.nf) (?:in|under|into) (?:the )?(?:\.\/)?(?:modules|subworkflows|workflows|steps|lib)\b/.test(subject)) return;
+  // An exact copy has its own source. A setting change only protects a
+  // previously saved entry, even when the instruction starts with "make".
+  if (/\b(?:workflow|pipeline|main\.nf) (?:verbatim|byte[- ]for[- ]byte|unmodified|unchanged|as[- ]is)\b/.test(subject)) return;
   if (/\b(?:importable|named (?:workflow|pipeline)|workflow (?:named|called))\b/.test(subject)
       && !/\b(?:runnable|executable|entry|run it|run the workflow)\b/.test(scope)) return;
+  if (/^make\b/.test(action) && /\b(?:(?:changes?|edits?) (?:to|in)|(?:workflow|pipeline|main\.nf) (?:configurable|editable|adjustable))\b/.test(subject)) return 'preserve';
   if (creation.test(action)) return object ? 'create' : undefined;
   return 'preserve';
 }
@@ -79,13 +85,20 @@ export function routeScientistMessage(text: string, previousUserTurns: readonly 
     while (lead.test(action)) action = action.replace(lead, '');
     if (/\b(?:if|would|hypothetically|how to|explanation|example|summary of|outline|diagram|documentation|email|description|overview|recap|whether)\b/.test(action)) continue;
     if (/\bplan\b/.test(action) && !/^(?:implement|apply)\b/.test(action)) continue;
+    // In "use these modules to build a workflow" the modules are inputs.
+    // Require a direct imperative and an explicit workflow deliverable.
+    if (allowFallback && /^(?:use|reuse|import|include) /.test(action) && !uncertain.test(request) && !commentary.test(action)) {
+      const build = action.match(/\b(?:to|and(?: then)?|then) ((?:create|build|write|draft|implement|generate|construct|develop|make) (?:(?:a|an|the|new|nextflow|dsl2|executable|runnable) )*(?:workflow|pipeline|(?:\.\/)?main\.nf)\b.*)/);
+      if (build) action = build[1];
+    }
     const target = action.replace(/^\S+\s*/, '');
     if (/^(?:(?:me|us) )?through\b|^(?:me|us) (?:on|about|through)\b|^(?:sure|why|how|what|when|which|your answer|your response|my understanding|time|times|duration|status|history|log|logs)\b/.test(target)
       || /^(?:(?:my|this|the) )?(?:(?:stated|analysis|output) )?(?:preference|priority|goal|study name)\b/.test(target)
       || action.startsWith('verify that ')) continue;
     if (allowFallback) fallback ??= secondaryIntent(action);
     if (!creation.test(action) && !edit.test(action) && !execute.test(action)) continue;
-    if (workflow.test(target) || (edit.test(action) && editable.test(target))
+    const needsSubject = creation.test(action) && withDependency.test(target);
+    if ((!needsSubject && workflow.test(target)) || (edit.test(action) && editable.test(target))
       || (execute.test(action) && /\b(?:tests?|stubs?|checks?)\b/.test(target))) {
       return {mode: 'coding', entry: entryIntent(action,target,request), reason: execute.test(action) ? 'Workflow execution requested' : 'Workflow creation or change requested'};
     }
@@ -138,7 +151,7 @@ export async function routeStudioTurn(text:string, history:readonly string[], sc
     const back=!!previous && (referringBack.test(target)||/^(?:these|those|them|that (?:one|version|here)|it here|the (?:changes?|(?:first|second|last) (?:option|fix|proposal)))\b/.test(target));
     if(!current && !back && !indirect.test(action))continue;
     if(!creation.test(action)&&!edit.test(action)&&!execute.test(action)&&!extraVerb.test(action)&&!indirect.test(action))continue;
-    const subject=workflowSubject(back && !current ? previous! : action);
+    const subject=workflowSubject(back && (!current || (creation.test(action) && withDependency.test(target))) ? previous! : action);
     const kind=indirect.test(action)||action.startsWith('put together ')?'create':action;
     const entry=entryIntent(kind,subject,request);
     candidate={mode:'coding',entry,reason:'Local MiniLM: workflow action requested'};

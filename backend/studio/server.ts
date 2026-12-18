@@ -47,7 +47,10 @@ export async function createStudioServer(options:Parameters<typeof createServer>
   app.addHook('preHandler',(req,reply,done)=>{
     if(req.method!=='POST'||req.routeOptions.url!=='/api/sessions/:id/messages')return done();
     const body=req.body as {controllerMode?:string;text?:string;goal?:string;draftFirst?:boolean;node?:{path?:string}}|null;
-    if(body?.controllerMode!=='auto'&&body?.controllerMode!=='discussion')return dispatch.run(null,done);
+    // A manually selected workflow turn still needs the same entry decision.
+    // Keep an explicit draft-first choice and the selected mode authoritative.
+    const manual=body?.controllerMode==='staged'&&body.draftFirst===undefined;
+    if(!manual&&body?.controllerMode!=='auto'&&body?.controllerMode!=='discussion')return dispatch.run(null,done);
     const {id} = req.params as {id:string};
     const owner=(req as FastifyRequest & {user:{id:string}}).user;
     const session=store.session(owner.id,id);
@@ -57,12 +60,14 @@ export async function createStudioServer(options:Parameters<typeof createServer>
     if(body.draftFirst!==undefined)return done(new Error('Choose draft-first explicitly to require an entry workflow'));
     if(body.node?.path!==undefined&&(typeof body.node.path!=='string'||/[\r\n]/.test(body.node.path)))
       return done(new Error('Select one project file'));
-    if(body.goal!==undefined&&(body.controllerMode!=='auto'||!['functional','stub'].includes(body.goal)))
+    if(body.goal!==undefined&&((!manual&&body.controllerMode!=='auto')||!['functional','stub'].includes(body.goal)))
       return done(new Error('Choose a workflow check goal only in Auto or coding mode'));
     const text=body.text;
     const accept=(decision:ScientistRoute)=>{
       const turn:Turn={sessionId:id,projectId:session.projectId,text,decision};
-      byRequest.set(req,turn);
+      if(manual&&decision.mode!=='coding')return dispatch.run(null,done);
+      if(!manual)byRequest.set(req,turn);
+      const submit=()=>dispatch.run(manual?null:turn,done);
       if(decision.mode==='discussion'){
         body.controllerMode='legacy';
         delete body.goal;
@@ -77,12 +82,12 @@ export async function createStudioServer(options:Parameters<typeof createServer>
             /^\s*workflow\s*\{/m.test(groovyLexicalProjection(source,true).text)
           ).catch(()=>false).then(preserve=>{
             body.draftFirst=preserve;
-            dispatch.run(turn,done);
+            submit();
           });
           return;
         }
       }
-      dispatch.run(turn,done);
+      submit();
     };
     if(body.controllerMode==='discussion')return accept({mode:'discussion',reason:'Read-only discussion selected'});
     const prior=scientistTurns(id);
@@ -108,13 +113,17 @@ export async function createStudioServer(options:Parameters<typeof createServer>
     }
     return {discussion};
   };
+  const workflowProfile=(sessionId:string)=>({
+    studioAuthoringContext:authoringContext(sessionId),knowledgeMode:'hybrid',engineMode:'durable',
+    recoveryReasoning:'preserve',fixedResponseAllowance:true,
+  } as const);
   const saveJob=store.job.bind(store);
   store.job=(sessionId,kind,payload)=>{
     const turn=dispatch.getStore();
     if(kind!=='chat')return saveJob(sessionId,kind,payload);
     const job=payload as Pick<WorkerRequest,'scientistRequest'|'options'|'prompt'>;
     if(turn===null){
-      if(job.options.controllerMode==='staged')job.options.studioAuthoringContext=authoringContext(sessionId);
+      if(job.options.controllerMode==='staged')Object.assign(job.options,workflowProfile(sessionId));
       return saveJob(sessionId,kind,payload);
     }
     if(!turn||turn.jobId||turn.sessionId!==sessionId)throw Error('Missing or inconsistent Studio routing decision');
@@ -136,8 +145,7 @@ export async function createStudioServer(options:Parameters<typeof createServer>
     }else{
       // Reuse the staged workflow profile, keeping Studio's chosen execution
       // goal, runtime, live updates and authenticated conversation.
-      Object.assign(job.options,{studioAuthoringContext:authoringContext(sessionId),knowledgeMode:'hybrid',engineMode:'durable',
-        recoveryReasoning:'preserve',fixedResponseAllowance:true});
+      Object.assign(job.options,workflowProfile(sessionId));
     }
     // Routing metadata belongs in the Studio record only, never the model prompt.
     const id=saveJob(sessionId,kind,{...job,...routeInfo(turn)});

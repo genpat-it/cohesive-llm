@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {routeScientistMessage} from '../studio/intent.ts';
+import {routeScientistMessage,routeStudioTurn} from '../studio/intent.ts';
 
 test('Studio suggestions distinguish building from inspection and deferred edits', () => {
   assert.equal(routeScientistMessage('I have paired-end bacterial sequencing reads. Help me create a workflow to check read quality, assemble the genomes, and produce one summary report per sample.').mode, 'coding');
@@ -155,4 +155,44 @@ test('restrictions on the solution do not cancel explicit creation', () => {
     'Build a new workflow. Do not reuse the existing module.',
     'Create a workflow without including sample IDs in the report.',
   ]) assert.equal(routeScientistMessage(text).entry, 'create', text);
+});
+
+test('a component before an explicit workflow creation is an input, not the deliverable', async () => {
+  for (const text of [
+    'Use the existing steps to create a workflow.',
+    'Please reuse the lab modules to build a new Nextflow workflow.',
+    'Import the shared modules and create a pipeline.',
+    'Include the two steps and then write main.nf.',
+    'Create a workflow that leaves the records unchanged.',
+  ]) {
+    const result = await routeStudioTurn(text, [], async () => assert.fail(text));
+    assert.equal(result.mode, 'coding', text);
+    assert.equal(result.entry, 'create', text);
+  }
+  const history = ['Could a workflow summarize the table?'];
+  assert.equal(routeScientistMessage('Create it using lab modules.',history).entry,'create');
+  assert.equal((await routeStudioTurn('So create it with those modules.',history,async () => 1)).entry,'create');
+  assert.equal(routeScientistMessage('Build it with the module.', ['Could we make a new module?']).entry,undefined);
+});
+
+test('edits, module destinations and unchanged deliveries cannot force a new root', async () => {
+  for (const text of ['Make a change to the workflow.', 'Make the workflow configurable.']) {
+    assert.equal(routeScientistMessage(text).entry,'preserve',text);
+  }
+  for (const text of [
+    'Write the existing workflow to main.nf unchanged.',
+    'Write the workflow verbatim.',
+    'Use these steps to create a workflow under modules.',
+    'Import the library and write a workflow in modules/report.nf.',
+    'Reuse these components to build a workflow for import only.',
+    'Import these components into the project.',
+  ]) assert.equal((await routeStudioTurn(text,[],async () => 1)).entry,undefined,text);
+  for (const text of [
+    'How do I use these steps to create a workflow?',
+    'What if I import these modules and create a pipeline?',
+    'Use these steps to build a workflow after I approve.',
+    'Use these steps to build a workflow. Explain first.',
+    'Use these steps to build a workflow. Do not edit the project.',
+    'My notes say “Use these steps to create a workflow.”',
+  ]) assert.equal((await routeStudioTurn(text,[],async () => 1)).mode,'discussion',text);
 });

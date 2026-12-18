@@ -47,6 +47,11 @@ test('Studio discovers candidate paths without guessing a component or imposing 
  assert.deepEqual(followup.studioSources?.libraries,['lab']);
  assert.equal(followup.studioSources?.candidates[0],relative);
  assert.equal(followup.draft,undefined);
+ for(const text of ['Use lab to create a workflow for the report.','Create a workflow using lab for the report.']){
+  const generic=await prepare(text);
+  assert.deepEqual(generic.studioSources?.symbols,[],text);
+  assert.ok(generic.studioSources?.candidates.includes(relative),text);
+ }
  const changed=await prepare('Okay, create it.',[advice,'Actually, start over with another project.']);
  assert.deepEqual(changed.studioSources?.libraries,[]);
  assert.equal(changed.draft,undefined);
@@ -131,14 +136,73 @@ test('A project conflict prevents copying anything and leaves discovery availabl
  assert.ok(packet.tools.some((tool:any)=>tool.function.name==='workflow_context'));
 });
 
-test('A library-only request can inspect the inventory before writing main.nf',async t=>{
+test('A library-only workflow request writes first without preselecting a file',async t=>{
  const {packet,cwd,events}=await beforeModel(t,'Create a workflow using lab steps for a report.',[],true);
- assert.ok(packet.tools.some((tool:any)=>tool.function.name==='workflow_context'));
- assert.ok(packet.tools.some((tool:any)=>tool.function.name==='copy_reference'));
+ assert.deepEqual(packet.tools.map((tool:any)=>tool.function.name),['write_main_workflow']);
+ assert.equal(packet.tool_choice.function.name,'write_main_workflow');
+ assert.equal(packet.parallel_tool_calls,false);
  assert.ok(JSON.stringify(packet.messages).includes(relative));
- assert.ok(events.some(event=>event.kind==='first_entry_deferred'));
+ assert.ok(!events.some(event=>event.kind==='first_entry_deferred'));
  assert.ok(!existsSync(join(cwd,relative)));
 });
+
+test('A partially resolved request stages known files but still writes first',needsParser,async t=>{
+ const {packet,cwd}=await beforeModel(t,'Create a workflow using lab step_report and step_unknown.',[],true);
+ assert.equal(packet.tool_choice.function.name,'write_main_workflow');
+ assert.ok(JSON.stringify(packet.messages).includes('step_unknown'));
+ assert.equal(await readFile(join(cwd,relative),'utf8'),component);
+});
+
+test('A confirmed library name can retain a proposed exact component across discussion',needsParser,async t=>{
+ const {packet,cwd}=await beforeModel(t,'So create it using lab.',[advice],true);
+ assert.equal(packet.tool_choice.function.name,'write_main_workflow');
+ assert.equal(await readFile(join(cwd,relative),'utf8'),component);
+});
+
+for(const mode of ['selected','wrong-symbol','wrong-path','comment','conflict','changed-source'] as const){
+ test('The first entry can stage only a prepared literal import: '+mode,needsParser,async t=>{
+  const {cwd,state,publicSources}=await fixture(t);
+  const events:{kind:string;data:any}[]=[];
+  const abort=new AbortController();
+  const symbol=mode==='wrong-symbol'?'other':'step_report';
+  const module=mode==='wrong-path'?'./other/step_report':'./lab/steps/step_report';
+  const content=(mode==='comment'?'// ':'')+'include { '+symbol+" as report } from '"+module+"'\nworkflow {\n  report(channel.of('Rome','Bari')).output.view()\n}\n";
+  if(mode==='conflict'){
+   await mkdir(join(cwd,'lab/functions'),{recursive:true});
+   await writeFile(join(cwd,dependency),'local function\n');
+  }
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async (_url:unknown,init:RequestInit)=>{
+   if(++calls===1){
+    const packet=JSON.parse(String(init.body));
+    assert.equal(packet.tool_choice.function.name,'write_main_workflow');
+    assert.ok(JSON.stringify(packet.messages).includes('preparedImports'));
+    assert.ok(!existsSync(join(cwd,relative)));
+    if(mode==='changed-source')await writeFile(join(publicSources,dependency),'changed\n');
+    const chunk=(delta:unknown,finish_reason:string|null)=>'data: '+JSON.stringify({id:'chatcmpl-test',choices:[{index:0,delta,finish_reason}]})+'\n\n';
+    const tool_calls=[{index:0,id:'save',type:'function',function:{name:'write_main_workflow',arguments:JSON.stringify({content})}}];
+    return new Response(chunk({role:'assistant',tool_calls},null)+chunk({},'tool_calls')+'data: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
+   }
+   abort.abort();
+   throw new DOMException('Stopped after first model response','AbortError');
+  });
+  await runAgent({cwd,state,controllerMode:'staged',liveUpdates:true,studioAuthoringContext:{discussion:[]},
+   requireWorkflowEntry:true,firstEntryDraft:true,prompt:'Create a workflow using lab steps for a report.',signal:abort.signal,
+   emit:(kind,data)=>{events.push({kind,data});if(kind==='draft_saved')abort.abort();}}).catch(error=>{if(!abort.signal.aborted)throw error;});
+  assert.equal(await readFile(join(cwd,'main.nf'),'utf8'),content);
+  const staged=events.find(event=>event.kind==='draft_dependencies_staged')?.data;
+  if(mode==='selected'){
+   assert.deepEqual(staged?.files,[relative,dependency]);
+   assert.equal(staged.status,'PASS');
+   for(const name of [relative,dependency])assert.deepEqual(await readFile(join(cwd,name)),await readFile(join(publicSources,name)));
+  }else{
+   assert.equal(staged?.status,['conflict','changed-source'].includes(mode)?'BLOCKED':undefined);
+   assert.ok(!existsSync(join(cwd,relative)));
+   if(mode==='conflict')assert.equal(await readFile(join(cwd,dependency),'utf8'),'local function\n');
+   else assert.ok(!existsSync(join(cwd,dependency)));
+  }
+ });
+}
 
 test('The latest instruction may name a replacement library without retaining old hints',needsParser,async t=>{
  const {prepare,publicSources}=await fixture(t);
@@ -170,7 +234,11 @@ test('New executable projects can reuse prepared components before the first wri
  assert.equal(receipt.status,'PASS');
  assert.deepEqual(receipt.files,[relative,dependency]);
  assert.equal(packet.tool_choice.function.name,'write_main_workflow');
- assert.ok(JSON.stringify(packet.messages).includes(relative));
+ const messages=JSON.stringify(packet.messages);
+ assert.ok(messages.includes(relative));
+ assert.ok(messages.includes('rows.map'));
+ assert.ok(messages.includes('def normalize'));
+ assert.ok(messages.includes('unnamed workflow'));
 });
 
 test('A city or output key after the component list is data, never another requested module',needsParser,async t=>{

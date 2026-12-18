@@ -20,8 +20,11 @@ Auto applies rules for explicit commands and read-only restrictions first. For s
 
 1. A discussion can inspect files. Studio limits these turns to 16 model calls or the configured lower limit. One model call can request several tools.
 2. When coding starts, Studio examines the saved project and the latest request. A follow-up can refer to recent discussion in the same conversation. Only the coding request enters the workflow requirements.
-3. For a new workflow, Studio can copy a uniquely identified component and its resolved dependencies before the first coding call. It checks hashes and paths, even when the project has no `params.json`. Conflicting files stop automatic copying.
-4. If the user names only a library, Studio offers candidate paths so the assistant can inspect the declarations before writing. If the project already contains `main.nf`, the assistant can inspect and edit it. Check the resulting imports, calls and output records because copying a file alone does not establish that the workflow used it.
+3. If you ask for a new executable workflow, Studio normally makes the model write `main.nf` as its first tool call. This applies in Auto and Workflow mode. If you name a component, Studio can prepare its interface and copy the matching sources and dependencies before that call. Studio checks paths and hashes even when the project has no `params.json`. If a local file conflicts, Studio leaves it in place and allows the assistant to inspect the conflict first.
+4. If you name only a library, several components may fit your request. Studio therefore shows the model a short list of candidate paths and up to three source previews. For a complete interface, the first draft can select the component by importing its exact path and name. Studio checks the saved import before copying the prepared files. A suggested path alone does not trigger a copy.
+5. The controller checks the saved workflow and can return a finding for the assistant to investigate and correct. Check the source, calls and recorded outputs to see whether the workflow used the intended components. An unresolved import may still need a focused lookup.
+
+An existing workflow can be inspected and edited without replacing it with a new first draft. Asking to import a component on its own does not require a new executable workflow. Auto and Workflow mode share the same source retrieval, file batching, response budget and session recovery settings. Studio uses the runtime, inputs and check settings of your project.
 
 ## Check the installation
 

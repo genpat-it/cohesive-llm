@@ -89,8 +89,8 @@ test('Studio queues source discovery only for coding, keeping user words and ses
   const headers={cookie:String(auth.headers['set-cookie']).split(';')[0],'x-csrf-token':auth.json().csrf};
   const project=(await app.inject({method:'POST',url:'/api/projects',headers,payload:{name:'Example'}})).json();
   const id=store.addSession(project.id).id;
-  async function send(text:string,controllerMode='auto',session=id){
-    const res=await app.inject({method:'POST',url:'/api/sessions/'+session+'/messages',headers,payload:{text,controllerMode}});
+  async function send(text:string,controllerMode='auto',session=id,draftFirst?:boolean){
+    const res=await app.inject({method:'POST',url:'/api/sessions/'+session+'/messages',headers,payload:{text,controllerMode,draftFirst,...(controllerMode==='staged'?{goal:'functional'}:{})}});
     assert.equal(res.statusCode,200,res.body);
     const job=res.json();
     const status=()=>store.db.prepare('select status from jobs where id=?').get(job.id)?.status;
@@ -115,6 +115,27 @@ test('Studio queues source discovery only for coding, keeping user words and ses
   assert.deepEqual(launches.at(-1)?.options.studioAuthoringContext,{discussion:['Create it now.']});
   await send('Build a report.','staged',store.addSession(project.id).id);
   assert.deepEqual(launches.at(-1)?.options.studioAuthoringContext,{discussion:[]});
+  for(const [text,override,required] of [
+    ['Create a workflow to sort my table.',undefined,true],
+    ['Use the lab modules to create a workflow.',undefined,true],
+    ['Create a workflow to sort my table.',false,false],
+    ['Import the report module.',undefined,false],
+    ['Explain the report.',undefined,false],
+    ['Check my existing workflow.',undefined,false],
+  ] as const){
+    const job=await send(text,'staged',store.addSession(project.id).id,override);
+    assert.equal(job.route,undefined);
+    const o=launches.at(-1)!.options;
+    assert.equal(o.controllerMode,'staged');
+    assert.equal(o.requireWorkflowEntry,required,text);
+    assert.equal(o.fixedResponseAllowance,true);
+    assert.equal(o.focusedFileBatch,true);
+    assert.equal(o.engineMode,'durable');
+    assert.equal(o.recoveryReasoning,'preserve');
+    assert.equal(o.knowledgeMode,'hybrid');
+    assert.equal(o.firstEntryDraft,true);
+    assert.equal(o.graphExecution,'functional');
+  }
 });
 
 test('Reporting after an explicit creation is different from asking how to build',async()=>{
