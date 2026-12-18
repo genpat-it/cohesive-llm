@@ -1,0 +1,10 @@
+category,cases,run1_pass,run2_pass,both_pass
+Component wiring or workflow interface,85,67,65,63
+"Order, selection by arrival, or batch boundaries",62,48,44,44
+Tuple shape or projected views,43,37,33,33
+Match or group records by key,40,30,26,26
+Parse records or serialize an artifact,28,24,20,20
+"File ownership, mates, or producer scope",24,22,21,21
+"Selection, routing, or membership",16,16,16,16
+Exact-source reuse,15,15,15,15
+Total,313,259,240,238

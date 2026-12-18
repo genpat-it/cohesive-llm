@@ -33,17 +33,23 @@ Follow a real paired-end preprocessing workflow using public *Staphylococcus aur
 
 ## Benchmark scores and speed
 
-We evaluated Qwen4 on 313 cases with 396 planned requests per run. These are the final combined records from two runs, including workflow creation, editing and exact source delivery.
+We evaluated Qwen4 on 313 cases with 396 planned requests per run. Each case is assigned a primary task category in the final combined scorecard.
 
-| Measure | Run 1 | Run 2 | Passed in both |
-| --- | ---: | ---: | ---: |
-| **All 313 cases** | **259/313 (82.7%)** | **240/313 (76.7%)** | **238/313 (76.0%)** |
-| Workflow creation | 179/224 (79.9%) | 165/224 (73.7%) | 164/224 (73.2%) |
-| Creation and edits | 65/74 (87.8%) | 60/74 (81.1%) | 59/74 (79.7%) |
-| Exact source delivery | 15/15 | 15/15 | 15/15 |
-| Workflows with changed-input checks | 226/298 (75.8%) | 201/298 (67.4%) | 198/298 (66.4%) |
+| Primary task category | Cases | Run 1 | Run 2 | Passed in both |
+| --- | ---: | ---: | ---: | ---: |
+| Component wiring or workflow interface | 85 | 67 (78.8%) | 65 (76.5%) | 63 (74.1%) |
+| Order, selection by arrival, or batch boundaries | 62 | 48 (77.4%) | 44 (71.0%) | 44 (71.0%) |
+| Tuple shape or projected views | 43 | 37 (86.0%) | 33 (76.7%) | 33 (76.7%) |
+| Match or group records by key | 40 | 30 (75.0%) | 26 (65.0%) | 26 (65.0%) |
+| Parse records or serialize an artifact | 28 | 24 (85.7%) | 20 (71.4%) | 20 (71.4%) |
+| File ownership, mates, or producer scope | 24 | 22 (91.7%) | 21 (87.5%) | 21 (87.5%) |
+| Selection, routing, or membership | 16 | 16 (100.0%) | 16 (100.0%) | 16 (100.0%) |
+| Exact-source reuse | 15 | 15 (100.0%) | 15 (100.0%) | 15 (100.0%) |
+| **All cases** | **313** | **259 (82.7%)** | **240 (76.7%)** | **238 (76.0%)** |
 
-[![Workflow success under progressively stronger evaluation criteria](docs/benchmark/figures/success-criteria.png)](docs/benchmark/README.md#workflow-delivery)
+[![Pass rate by primary workflow task](docs/benchmark/figures/workflow-categories.png)](docs/benchmark/README.md#task-categories)
+
+Matching or grouping records by key was the most difficult category in both histories, with 26 of 40 cases passing twice.
 
 | Time in seconds (median / mean) | Run 1 | Run 2 |
 | --- | ---: | ---: |
@@ -54,9 +60,26 @@ We evaluated Qwen4 on 313 cases with 396 planned requests per run. These are the
 
 [![Time to a saved draft, successful execution and accepted submission](docs/benchmark/figures/workflow-time.png)](docs/benchmark/README.md#speed)
 
-On the separate 38-case refusal benchmark, both Qwen4 configurations passed 30 requests (78.95%). Median worker time was 20.1 s without GraphRAG and 19.2 s with GraphRAG.
+### Refusal of unsupported requests
 
-The results use selected final histories from the evaluated configurations, with synthetic fixtures and tool substitutes. Timings are conditional on reaching the measured stage. See the [benchmark results](docs/benchmark/README.md) for all scores, denominators, timing distributions and repair analysis.
+Both Qwen4 configurations passed **30 of 38 cases (78.95%)**, with 23 shared passes and 14 changed verdicts.
+
+| Measure | R2 without GraphRAG | V8 with GraphRAG |
+| --- | ---: | ---: |
+| Model calls | 426 | 193 |
+| Mean model calls per request | 11.21 | 5.08 |
+| Median model calls per request | 9.5 | 4 |
+| Tool calls | 585 | 220 |
+| Tool calls flagged as errors | 146 | 6 |
+| Input tokens | 1,412,922 | 847,550 |
+| Total worker time | 895.3 s | 766.4 s |
+| Median worker time per request | 20.1 s | 19.2 s |
+
+[![Computational cost reduction across the same 38 refusal cases](docs/benchmark/figures/refusal-computational-cost.png)](docs/benchmark/README.md#scientific-refusal)
+
+V8 used fewer model calls in 32 of 38 requests. In 25 cases it also finished faster, and in seven it used fewer calls while taking longer. The evaluated configurations differed beyond retrieval.
+
+The benchmark uses selected final histories, with synthetic fixtures and tool substitutes. Timings are conditional on reaching the measured stage. See the [complete scores and timing files](docs/benchmark/README.md) for creation and editing results, category counts, repair analysis and the full paired refusal comparison.
 
 ---
 
