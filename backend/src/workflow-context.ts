@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {lstat,readFile} from 'node:fs/promises';
 import {dirname,isAbsolute,posix,relative,resolve,sep} from 'node:path';
 import {approvedDeclarationPaths,inspectSources} from './sources.ts';
-import {readText,safePath} from './files.ts';
+import {files,readText,safePath} from './files.ts';
 import {inspectNextflow} from './cst.ts';
 import {SourceGraph,type GraphResult} from './source-graph.ts';
 import {readNextflowDoc,readNextflowSymbol,searchNextflowDocs} from './documentation.ts';
@@ -24,6 +24,7 @@ export interface ContextRequest {
 }
 export interface WorkflowContextOptions {
  cwd:string;state:string;publicSources:string;version:string;parser:SyntaxParser;
+ entry?:string;
  requests?:string[];
  studioAuthoringContext?:{discussion:readonly string[];requireEntry?:boolean};
  kev?:KevRepairSelector;
@@ -62,6 +63,7 @@ export interface StagedCallerInclude {
  nextAction:string;
 }
 export interface WorkflowContextPacket {
+ localPreviews?:{path:string;text:string;partial:boolean}[];
  studioSources?:{
   previous:string[];libraries:string[];candidates:string[];symbols:string[];
   previews?:{path:string;text:string;partial:boolean}[];
@@ -313,7 +315,10 @@ function studioSourcePlan(request:string,discussion:readonly string[],libraries:
   const list=tail.match(/^\x60?[A-Za-z_][\w-]*\x60?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)\x60?[A-Za-z_][\w-]*\x60?)*/i)?.[0];
   for(const name of list?.match(/[A-Za-z_][\w-]*/g)??[])namedComponents.add(name);
  }
+ // A request naming a file does not also designate a public declaration
+ // with the same stem, even if it follows "use" or "include".
  const hints=sourceHints([basis],libraries).filter(hint=>
+  !basis.startsWith('.nf',hint.index+hint.query.length)&&
   !/^(?:and|to|for|in|from|with|on|as|by|that|modules?|steps?|components?|tools?|repositories|functions?|workflows?)$/i.test(hint.query)&&
   (hint.exact||namedComponents.has(hint.query)&&(hint.required||/^(?:step_|module_|[A-Z][A-Z0-9]*_)/.test(hint.query))));
  if(!scope.length&&!previous.length&&!hints.length)return;
@@ -434,6 +439,13 @@ export class WorkflowContext {
  private graph?:SourceGraph;
  private seen=new Map<string,string>();
  constructor(private options:WorkflowContextOptions){}
+ private get entry(){return this.options.entry??'main.nf';}
+ private async projectFileExists(path:string){
+  const file=await this.checkPath(path);
+  const stat=await lstat(file).catch((error:NodeJS.ErrnoException)=>{if(error.code!=='ENOENT')throw error;});
+  if(stat&&!stat.isFile())throw Error('Expected a project file at '+path);
+  return !!stat;
+ }
  private packet(summary:string):WorkflowContextPacket{return{protocol:'workflow-context-v1',status:'OBSERVED',scope:sourceScope,version:this.options.version,parser:this.options.parser,summary,items:[],unknowns:[],omitted:0,fullEvidence:[]};}
  private checkPath(path:string,reference=false){
   if(reference&&path.split('/').some(part=>part.startsWith('.')&&part!=='.'))throw new Error('Archived or hidden references are not public libraries');
@@ -486,33 +498,74 @@ export class WorkflowContext {
   if(matches.length>8){packet.omitted+=matches.length-8;packet.unknowns.push(`${file.path}: more literal dependencies exist; request the relevant source explicitly.`);}
   return dependencies;
  }
+ // Local files are reference material for a new draft. They never authorize
+ // public copies. Require a named .nf path or an unambiguous filename.
+ private async previewProjectFiles(packet:WorkflowContextPacket,signal?:AbortSignal){
+  const request=this.options.requests?.at(-1)??'';
+  const names=new Set([...request.matchAll(/(?:^|[\s(\x60"'])((?:\.\/)?[\w-][\w./-]*\.nf)(?=$|[\s),;:\x60"'!?]|\.(?:\s|$))/g)]
+   .map(match=>match[1].replace(/^\.\//,'')).filter(path=>path!==this.entry&&path.length<=180&&!path.split('/').some(part=>part.startsWith('.'))));
+  if(!names.size)return;
+  const previews:NonNullable<WorkflowContextPacket['localPreviews']>=[];
+  const used=new Set<string>();
+  let candidates:string[]|undefined;
+  for(const name of [...names].slice(0,8)){
+   cancelled(signal);
+   let path=name;
+   if(!name.includes('/')){
+    candidates??=(await files(this.options.cwd)).map(file=>file.path)
+     .filter(path=>path.endsWith('.nf')&&!path.split('/').some(part=>part.startsWith('.')));
+    const matches=candidates.filter(file=>posix.basename(file)===name);
+    if(matches.length>1){packet.unknowns.push('Multiple project files named '+name+'. Confirm the intended path.');continue;}
+    if(!matches.length)continue;
+    path=matches[0];
+   }
+   if(path.length>200||used.has(path))continue;
+   try{
+    const file=await this.source(path,false,packet);
+    previews.push({path,text:file.text.slice(0,700),partial:file.text.length>700});
+    used.add(path);
+    if(previews.length===3)break;
+   }catch{packet.unknowns.push('Could not read the named project file '+path);}
+  }
+  if(previews.length)packet.localPreviews=previews;
+ }
  async prepare(signal?:AbortSignal,orderedRequests=this.options.requests??[]):Promise<WorkflowContextPacket>{
   cancelled(signal);const packet=this.packet('Begin ordinary coding immediately; retrieve additional context only when a concrete interface or diagnostic needs it.');
   const inventory=await inspectSources(this.options.cwd,{path:'.'},this.options.publicSources);packet.fullEvidence.push({kind:'inventory',result:inventory});
   packet.items.push({kind:'inventory',...inventory});
-  const names=new Set(inventory.entries?.filter(entry=>entry.type==='file').map(entry=>entry.path));
+  const entry=this.entry,studio=this.options.studioAuthoringContext;
+  const names=new Set(inventory.entries?.filter(item=>item.type==='file').map(item=>item.path));
+  // The root inventory is bounded. An entry can also be inside a subfolder.
+  // Probe it directly before treating it as missing or staging anything.
+  const selected=[entry,'nextflow.config','params.json'];
+  if(studio||this.options.entry)for(const path of selected){
+   if(await this.projectFileExists(path))names.add(path);
+   else names.delete(path);
+  }
+  const missing=!names.has(entry);
   packet.items.push({kind:'request_identity',count:this.options.requests?.length??0,sha256:sha(JSON.stringify(this.options.requests??[])),authority:'Exact scientist requests remain authoritative; this packet does not paraphrase or replace them.'});
   for(const target of requestedWorkflowInterfaces(this.options.requests??[]))packet.items.push({kind:'requested_workflow',...target,
    action:'This names the workflow interface requested from you. Reuse a real matching definition if present; otherwise implement it as a local named workflow using the actual public components. Do not require this new wrapper name to pre-exist in the reference library. This supplies no implementation or expected output values.'});
-  for(const path of ['main.nf','nextflow.config','params.json'])if(names.has(path)){
+  for(const path of selected)if(names.has(path)){
    cancelled(signal);try{
     const file=await this.source(path,false,packet),item:Record<string,unknown>={kind:'source',path,reference:false,sha256:file.sha256,...window(file.text)};packet.items.push(item);
     if(path!=='params.json')item.literalDependencies=await this.dependencies(file,packet,signal);
    }catch(error:any){packet.unknowns.push(`${path}: ${error.message}`);}
   }
-  if(!names.has('main.nf'))packet.unknowns.push('main.nf does not exist yet; create an ordinary editable draft.');
-  if(!names.has('main.nf'))for(const idiom of starterIdioms){
+  if(missing)packet.unknowns.push(entry+' does not exist yet; create an ordinary editable draft.');
+  if(missing&&studio?.requireEntry)await this.previewProjectFiles(packet,signal);
+  if(missing)for(const idiom of starterIdioms){
    const documentation=[];for(const symbol of idiom.symbols){const page=await readNextflowSymbol(this.options.version,symbol,this.options.docsRoot);if(page.status==='PASS')documentation.push({symbol,version:page.version,path:page.path,sha256:page.sha256,startLine:page.startLine,source:page.source});}
    if(documentation.length===idiom.symbols.length)packet.items.push({kind:'starter_idiom',id:idiom.id,code:idiom.code,documentation,scope:'Small public DSL2 teaching example; adapt only when relevant to the scientist request. This does not prescribe additional outputs or certify the candidate.'});
   }
 
   try{
    const libraries=await inspectSources(this.options.cwd,{reference:true},this.options.publicSources);packet.items.push({kind:'reference_libraries',...libraries});packet.fullEvidence.push({kind:'reference_libraries',reference:true,result:libraries});
-   const {components,missingRequired}=await this.prepareReferences(libraries.libraries??[],packet,signal,!inventory.partial&&!names.has('main.nf'));
-   const studio=this.options.studioAuthoringContext;
-   if(!names.has('main.nf')&&components.length&&(studio?!inventory.partial:this.options.focusedFileBatch&&names.has('params.json'))){
+   const canPrepare=missing&&(!inventory.partial||!!studio?.requireEntry);
+   const {components,missingRequired}=await this.prepareReferences(libraries.libraries??[],packet,signal,canPrepare);
+   if(missing&&components.length&&(studio?canPrepare:this.options.focusedFileBatch&&names.has('params.json'))){
     const files=[...new Set(components.flatMap(item=>item.files))];
-    const draft:DraftHandoff={...(!studio||studio.requireEntry?{entry:'main.nf'}:{}),...(names.has('params.json')?{paramsFile:'params.json'}:{}),copyItems:files.map(path=>({source:path,destination:path})),components:components.map(item=>item.component),
+    const draft:DraftHandoff={...(!studio||studio.requireEntry?{entry}:{}),...(names.has('params.json')?{paramsFile:'params.json'}:{}),copyItems:files.map(path=>({source:path,destination:path})),components:components.map(item=>item.component),
      ...(missingRequired.length?{unresolvedComponents:missingRequired}:{})};
     if(JSON.stringify(draft).length>2300)draft.components=draft.components.map(({outputBindings,...component})=>component);
     if(JSON.stringify(draft).length<=(studio||components.length>3?7200:2300)){
@@ -534,8 +587,8 @@ export class WorkflowContext {
     }
     if(previews.length)packet.studioSources.previews=previews;
    }
-   if(this.options.focusedFileBatch&&names.has('main.nf')&&components.length){
-    const resolved=await this.pendingCallerInclude('main.nf',signal);
+   if(this.options.focusedFileBatch&&!missing&&components.length){
+    const resolved=await this.pendingCallerInclude(entry,signal);
     if(resolved?.kind==='approved'){
      const {source,path,from,replacement,copyItems}=resolved;
      packet.pendingInclude={detail:`${source.path}:${source.line} refers to the absent module '${source.expression}'. ${resolved.names.join(', ')} is available at ${path}.`,
@@ -869,8 +922,8 @@ export class WorkflowContext {
    try{
     request=this.canonicalFileRequest(request);
     if(request.kind==='graph'){
-     const file=request.path??request.file??request.entry??'main.nf',symbol=request.symbol??request.query;
-     const missingEntry=file==='main.nf'&&!await lstat(resolve(this.options.cwd,file)).catch((error:any)=>{if(error.code!=='ENOENT')throw error;});
+     const file=request.path??request.file??request.entry??this.entry,symbol=request.symbol??request.query;
+     const missingEntry=file===this.entry&&!await this.projectFileExists(file);
      if((request.reference||missingEntry)&&symbol&&/^[A-Za-z_][\w-]*$/.test(symbol)){
       const {libraries=[]}=await inspectSources(this.options.cwd,{reference:true},this.options.publicSources);
       const library=request.library??sourceHints(this.options.requests??[],libraries).find(hint=>hint.query.toLowerCase()===symbol.toLowerCase())?.library;
@@ -886,10 +939,8 @@ export class WorkflowContext {
     if(request.kind==='docs'){await this.docs(request,packet,signal);continue;}
     if(request.kind==='interface'){
      const symbolic=request.symbol&&/^[A-Za-z_]\w*$/.test(request.symbol)&&!request.path&&!request.file&&!request.entry;
-     const missingMain=symbolic&&!request.reference&&!(await lstat(resolve(this.options.cwd,'main.nf')).catch(error=>{
-      if(error.code!=='ENOENT')throw error;
-     }));
-     if(symbolic&&(request.reference||missingMain))await this.symbolicInterface(request,packet,signal);
+     const missingEntry=symbolic&&!request.reference&&!await this.projectFileExists(this.entry);
+     if(symbolic&&(request.reference||missingEntry))await this.symbolicInterface(request,packet,signal);
      else await this.interfaces(request,packet,signal);
      continue;
     }
@@ -1039,7 +1090,7 @@ export class WorkflowContext {
   }
  }
  private async interfaces(request:ContextRequest,packet:WorkflowContextPacket,signal?:AbortSignal,candidates?:string[]){
-  const path=request.path??request.entry??'main.nf',reference=request.reference??false;
+  const path=request.path??request.entry??this.entry,reference=request.reference??false;
   const file=await this.source(path,reference,packet);
   packet.items.push({kind:'source',path,reference,sha256:file.sha256,...window(file.text,request.startLine,request.symbol)});
   const literalDependencies=await this.dependencies(file,packet,signal);
@@ -1092,7 +1143,7 @@ export class WorkflowContext {
   return{scope:'Scientist-request interface reminder, not a shell/native verdict.',requestedWorkflows:targets,nextAction:'These names specify requested workflow interfaces. If no actual reference definition is found, implement the local workflow under that name using the supplied process interfaces. Avoid continuing to search for a new wrapper as a prerequisite to coding.'};
  }
  /** Find an actual CST call in reachable project source, never a string/log match. */
- async failureSite(symbol:string,entry='main.nf',signal?:AbortSignal){
+ async failureSite(symbol:string,entry=this.entry,signal?:AbortSignal){
   this.graph??=new SourceGraph(this.options.cwd);
   const result=await this.graph.query({entry,structureOnly:true,export:true},signal);
   const calls=(result.extraction?.nodes??[]).filter(node=>node.type==='call'&&node.label===symbol);

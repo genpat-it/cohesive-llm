@@ -107,13 +107,13 @@ export async function nextflowCommand(version=config.nextflow,scratch=process.en
 }
  export async function validate(cwd:string,mode:Validation['mode']='lint',options:{entry?:string;version?:string;parser?:SyntaxParser;paramsFile?:string;parameters?:Record<string,unknown>;signal?:AbortSignal;timeout?:number;runtimeHome?:string;auditPublication?:boolean}={}):Promise<Validation>{
  const started=Date.now(),id=randomUUID(),hash=await sourceHash(cwd),version=options.version??config.nextflow,parser=options.parser??config.parser;
- if(mode==='lint'&&parser==='v1')return{id,sourceHash:hash,version,parser,mode,status:'BLOCKED',findings:[{kind:'compatibility',status:'BLOCKED',detail:'nextflow lint and the language server analyse strict syntax only. Use preview to compile this legacy DSL2 project with its selected v1 parser. No strict-syntax pass is inferred.'}],stdout:'',stderr:'',elapsedMs:Date.now()-started};
+ if(mode==='lint'&&parser==='v1')return{id,sourceHash:hash,entry:options.entry??'main.nf',version,parser,mode,status:'BLOCKED',findings:[{kind:'compatibility',status:'BLOCKED',detail:'nextflow lint and the language server analyse strict syntax only. Use preview to compile this legacy DSL2 project with its selected v1 parser. No strict-syntax pass is inferred.'}],stdout:'',stderr:'',elapsedMs:Date.now()-started};
  try{
   if(mode==='functional'){
    const path='nextflow.config';
    const source=await readFile(await safePath(cwd,path),'utf8').catch(error=>{if(error.code==='ENOENT')return '';throw error;});
    const line=forcedStubRunLine(source);
-   if(line!==undefined)return{id,sourceHash:hash,version,parser,mode,status:'BLOCKED',findings:[{
+   if(line!==undefined)return{id,sourceHash:hash,entry:options.entry??'main.nf',version,parser,mode,status:'BLOCKED',findings:[{
     kind:'forced_stub_run',status:'BLOCKED',path,line,
     detail:'nextflow.config enables stubRun = true. Nextflow would run process stubs. Choose Stub or disable stubRun for a functional run.'
    }],stdout:'',stderr:'',elapsedMs:Date.now()-started};
@@ -122,7 +122,7 @@ export async function nextflowCommand(version=config.nextflow,scratch=process.en
   if(scratch){
    const probe=join(scratch,'native-write-'+id);
    try{await writeFile(probe,'native scratch probe',{flag:'wx'});await unlink(probe);}
-   catch(error:any){return{id,sourceHash:hash,version,parser,mode,status:'BLOCKED',findings:[{kind:'native_scratch',status:'BLOCKED',detail:'Case-owned native scratch is unavailable: '+error.message}],stdout:'',stderr:'',elapsedMs:Date.now()-started};}
+   catch(error:any){return{id,sourceHash:hash,entry:options.entry??'main.nf',version,parser,mode,status:'BLOCKED',findings:[{kind:'native_scratch',status:'BLOCKED',detail:'Case-owned native scratch is unavailable: '+error.message}],stdout:'',stderr:'',elapsedMs:Date.now()-started};}
   }
   const local=(path:string)=>isAbsolute(path)?relative(cwd,path):path;
   const entry=local(options.entry??'main.nf'),entryPath=await safePath(cwd,entry),entryBefore=createHash('sha256').update(await readFile(entryPath)).digest('hex');const nf=await nextflowCommand(version);const logDir=resolve(cwd,'.izs/validation',id);await mkdir(logDir,{recursive:true});
@@ -174,5 +174,5 @@ export async function nextflowCommand(version=config.nextflow,scratch=process.en
    if(line&&failure)failure.observed={kind:'dataflow_pipe_failure',path:entry,line};
   }
   return{id,sourceHash:hash,entry,...(entryAfter===entryBefore?{entrySourceSha256:entryBefore}:{}),version,parser,mode,status,findings,stdout:result.stdout,stderr:result.stderr,elapsedMs:Date.now()-started,...(publication?{publication}:{})};
- }catch(e:any){return{id,sourceHash:hash,version,parser,mode,status:'BLOCKED',findings:[{kind:'environment',status:'BLOCKED',detail:e.message}],stdout:'',stderr:'',elapsedMs:Date.now()-started};}
+ }catch(e:any){return{id,sourceHash:hash,entry:options.entry??'main.nf',version,parser,mode,status:'BLOCKED',findings:[{kind:'environment',status:'BLOCKED',detail:e.message}],stdout:'',stderr:'',elapsedMs:Date.now()-started};}
 }

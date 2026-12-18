@@ -28,7 +28,7 @@ export function usableEntryTree(tree:any,sha256:string){
 
 /** Reuse a single clean entry wrapper. Leave named public interfaces,
  * ambiguous callers and syntax errors elsewhere alone. */
-export function namedEntryHeaderEdit(source:Buffer,tree:any,requests:readonly string[]){
+export function namedEntryHeaderEdit(source:Buffer,tree:any,requests:readonly string[],path='main.nf'){
  const sha256=createHash('sha256').update(source).digest('hex');
  if(!usableEntryTree(tree,sha256))return;
  const owners=tree.definitions.filter((owner:any)=>owner.type==='workflow_definition');
@@ -48,12 +48,12 @@ export function namedEntryHeaderEdit(source:Buffer,tree:any,requests:readonly st
  if(requests.some(request=>namedInterface.test(request)))return;
  const oldText=source.subarray(wrapper.startByte,wrapper.entryBoundary.headerEndByte).toString('utf8');
  if(!/^workflow[ \t]+[A-Za-z_]\w*[ \t]*\{$/.test(oldText))return;
- return {path:'main.nf',line:wrapper.startLine,sha256,oldText,newText:'workflow {'};
+ return {path,line:wrapper.startLine,sha256,oldText,newText:'workflow {'};
 }
 
 /** Wrap an existing standalone invocation without renaming its public workflow
  * or changing the input wiring. A partial parse cannot prove the call is unique. */
-export function standaloneEntryCallEdit(source:Buffer,tree:any){
+export function standaloneEntryCallEdit(source:Buffer,tree:any,path='main.nf'){
  const sha256=createHash('sha256').update(source).digest('hex');
  if(tree?.status!=='ANALYSED'||tree.sourceSha256!==sha256||tree.calls.length>=1000)return;
  const definitions=tree.definitions as {type:string;name:string|null;hasError:boolean;entryBoundary?:unknown;sections:{type:string}[]}[];
@@ -71,7 +71,7 @@ export function standaloneEntryCallEdit(source:Buffer,tree:any){
  const replacement='workflow { '+invocation+' }';
  const unique=(text:string,start:number)=>source.indexOf(text)===start&&source.indexOf(text,start+1)===-1;
  if(unique(invocation,call.startByte))
-  return {path:'main.nf',line:call.startLine,sha256,oldText:invocation,newText:replacement};
+  return {path,line:call.startLine,sha256,oldText:invocation,newText:replacement};
  // An identical spelling in e.g. a comment makes Pi's text edit ambiguous.
  // Anchor the exact call to its physical line without changing the surroundings.
  const start=call.startByte?Math.max(0,source.lastIndexOf(10,call.startByte-1)):0;
@@ -79,7 +79,7 @@ export function standaloneEntryCallEdit(source:Buffer,tree:any){
  const oldText=source.subarray(start,end).toString('utf8');
  if(end-start>240||!unique(oldText,start))return;
  const newText=source.subarray(start,call.startByte).toString('utf8')+replacement+source.subarray(call.endByte,end).toString('utf8');
- return {path:'main.nf',line:call.startLine,sha256,oldText,newText};
+ return {path,line:call.startLine,sha256,oldText,newText};
 }
 
 export async function inspectNextflowText(cwd:string,source:string,path:string,reference=false,options:{deliveryFlow?:boolean;entryFlow?:boolean;parameterSetting?:string}={}){

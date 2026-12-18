@@ -1,5 +1,5 @@
 import Fastify from 'fastify';
-import { mkdir,readFile,writeFile } from 'node:fs/promises';
+import { lstat,mkdir,readFile,writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { config, ROOT } from './config.ts';
@@ -17,6 +17,14 @@ import {editorConflict,editorObservation,verificationRevision} from './workflow-
 import {editorHistory,historyKind} from './workflow-editor-history.ts';
 import type {StudioEvent,Diagram} from '../../shared/types.ts';
 const rejectTrustedChecks=(body:any)=>{for(const key of ['trustedChecks','independentChecks','trustIndependentChecks'])if(Object.hasOwn(body??{},key))throw Error('Trusted independent checks are available only to an explicit local caller, not the public API');};
+// The entry also becomes a positional argument to Nextflow. Accept only
+// canonical project-relative source files, never flags, aliases or symlinks.
+export async function assertWorkflowEntry(cwd:string,entry:unknown){
+ if(typeof entry!=='string'||!/^\w[\w .-]*(?:\/\w[\w .-]*)*\.nf$/.test(entry))
+  throw Error('Select an existing .nf file in this project');
+ const path=await safePath(cwd,entry);
+ if(!await lstat(path).then(stat=>stat.isFile(),()=>false))throw Error('The selected workflow file is unavailable. Select another .nf file.');
+}
 async function publicVerifyOptions(body:any,cwd:string){
  if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Provide verification options as a JSON object');
  rejectTrustedChecks(body);
@@ -24,7 +32,8 @@ async function publicVerifyOptions(body:any,cwd:string){
  if(Object.keys(body).some(key=>!allowed.has(key)))throw Error('Unsupported public verification option');
  if(body.goal!==undefined&&!['stub','functional'].includes(body.goal))throw Error('Verification goal must be stub or functional');
  for(const key of ['compileOnly','channelObservation','forceRun'])if(body[key]!==undefined&&typeof body[key]!=='boolean')throw Error(`${key} must be boolean`);
- for(const key of ['entry','paramsFile'])if(body[key]!==undefined){if(typeof body[key]!=='string')throw Error(`${key} must be a relative project path`);await safePath(cwd,body[key]);}
+ if(body.entry!==undefined)await assertWorkflowEntry(cwd,body.entry);
+ if(body.paramsFile!==undefined){if(typeof body.paramsFile!=='string')throw Error('paramsFile must be a relative project path');await safePath(cwd,body.paramsFile);}
  if(body.parameters!==undefined&&(!body.parameters||typeof body.parameters!=='object'||Array.isArray(body.parameters)))throw Error('parameters must be an object');
  if(body.checks!==undefined){
   if(!Array.isArray(body.checks)||body.checks.length>50)throw Error('checks must contain at most 50 exploratory checks');
@@ -218,7 +227,13 @@ export async function createServer(options:{runtime?:string;localDemo?:boolean;l
   return enqueue(s,'chat',{prompt,scientistRequest:b.text,options:{controllerMode:mode,...stagedOptions}});
  });
  app.post('/api/sessions/:id/verify',async req=>{const s=session(req);if(busy(s.projectId))throw Error('Wait for the current operation or stop it first');return enqueue(s,'verify',{options:await publicVerifyOptions(req.body??{},workspace(s.projectId))});});
- app.post('/api/sessions/:id/validate',async req=>{const s=session(req),b=req.body as any;if(!['lint','preview','stub','functional'].includes(b?.mode))throw new Error('Select lint, preview, stub, or functional execution');const paramsFile=b.useProjectInputs===true&&(await files(workspace(s.projectId))).some(file=>file.path==='params.json')?'params.json':undefined;return enqueue(s,'validate',{options:{mode:b.mode,paramsFile}});});
+ app.post('/api/sessions/:id/validate',async req=>{
+  const s=session(req),b=req.body as any,cwd=workspace(s.projectId);
+  if(!['lint','preview','stub','functional'].includes(b?.mode))throw new Error('Select lint, preview, stub, or functional execution');
+  if(b.entry!==undefined)await assertWorkflowEntry(cwd,b.entry);
+  const paramsFile=b.useProjectInputs===true&&(await files(cwd)).some(file=>file.path==='params.json')?'params.json':undefined;
+  return enqueue(s,'validate',{options:{mode:b.mode,paramsFile,...(b.entry?{entry:b.entry}:{})}});
+ });
  app.post('/api/sessions/:id/diagram',async req=>{const s=session(req),b=req.body as any,path=String(b?.path??'main.nf');await safePath(workspace(s.projectId),path);const id=store.job(s.id,'diagram',{options:{path}});publish(s.id,'job',{id,status:'queued',kind:'diagram',analysis:true});liveDiagrams.request({projectId:s.projectId,sessionId:s.id,path,jobId:id});return{id,status:'queued'};});
  app.post('/api/sessions/:id/cancel',async req=>{const s=session(req);if(active?.sessionId===s.id)active.abort.abort();for(let i=tasks.length-1;i>=0;i--)if(tasks[i].sessionId===s.id){const[t]=tasks.splice(i,1);store.jobStatus(t.id,'cancelled');publish(s.id,'job',{id:t.id,status:'cancelled',kind:t.request.kind});}liveDiagrams.cancelSession(s.id);return{ok:true};});
  app.get('/api/sessions/:id/events',async(req,reply)=>{const s=session(req),q=req.query as any;let after=Number(req.headers['last-event-id']??q.after??0);if(!Number.isSafeInteger(after)||after<0)after=0;reply.hijack();reply.raw.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive',...(req.headers.origin?{'Access-Control-Allow-Origin':req.headers.origin,'Access-Control-Allow-Credentials':'true'}:{})});reply.raw.flushHeaders();connections.add(reply.raw);

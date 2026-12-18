@@ -15,6 +15,12 @@ function prose(text: string): string {
     .replace(/[ \t]+/g, ' ').trim();
 }
 
+// Only a requested destination can redirect a new draft to the original
+// main.nf. An example, an imported module or "using main.nf" is a source.
+export function targetsMainEntry(text:string){
+  return /\b(?:create|build|draft|write|generate|make|implement|develop|construct|adapt|edit|modify|rewrite|patch|fix|repair|update|change|replace|refactor|run|execute|validate|verify|compile|test|overwrite|save|(?:workflow|pipeline|file|it|this|that|code)\s+(?:in|into|inside|to|as|at))\s+(?:(?:the|my|our|existing|current|project|root|file)\s+)*(?:\.\/)?main\.nf(?=\.(?:\s|$)|[,!?;\s]|$)/.test(prose(text));
+}
+
 const workflow = /\b(?:workflows?|pipelines?|nextflow|dsl2|process(?:es)?|modules?|subworkflows?|scripts?|code|project)\b|\.(?:nf|config)\b/;
 const editable = /\b(?:steps?|stages?|inputs?|outputs?|results?|exports?|ports?|channels?|parameters?|params|config|files?|samplesheets?|reports?|columns?|operator|filters?|tests?|bug|error|issue|failure)\b/;
 const creation = /^(?:create|build|draft|write|generate|make|implement|develop|construct)\b/;

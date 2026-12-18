@@ -62,7 +62,7 @@ export function publicTupleRequirements(requests:string[]){
 /** Per-project semantic graph: source + pinned rules + immutable requests + actual execution evidence. */
 export class WorkflowKnowledge {
  private project:SourceGraph;private references:SourceGraph;
- private source?:GraphExtraction;private entry='main.nf';private lastFingerprint='';
+ private source?:GraphExtraction;private entry:string;private lastFingerprint='';
  private requests:string[];private observations:ObservationRecord[]=[];private validations:Array<Validation&{projectHash?:string;recordedAt?:number}>=[];
  private currentHash='';private modelContext='';private serial=0;private completion?:GraphCompletion;
  private behavior:BehaviorRecord[]=[];
@@ -72,8 +72,12 @@ export class WorkflowKnowledge {
  private home:string;private currentProjectHash='';
  private graphUnavailable?:string;private explicitGraphFocus=false;
  private previousEntryCalls=new Set<string>();private recentEntryCalls=new Set<string>();private operatorSourceHash='';
- constructor(private options:{cwd:string;state:string;version:string;parser:string;prompt:string;emit:Emit;mode:'stub'|'functional';paramsFile?:string;strategy?:'hybrid'|'source'|'graph';focused?:boolean}){
-  this.project=new SourceGraph(options.cwd);this.references=new SourceGraph(config.publicSources);this.requests=[options.prompt];this.home=resolve(options.state,'knowledge');
+ constructor(private options:{cwd:string;state:string;entry?:string;version:string;parser:string;prompt:string;emit:Emit;mode:'stub'|'functional';paramsFile?:string;strategy?:'hybrid'|'source'|'graph';focused?:boolean}){
+  this.project=new SourceGraph(options.cwd);this.references=new SourceGraph(config.publicSources);this.requests=[options.prompt];
+  this.entry=options.entry??'main.nf';
+  // Two entries can have identical project hashes and different observations.
+  // Keep the original primary ledger readable across application upgrades.
+  this.home=resolve(options.state,'knowledge',this.entry==='main.nf'?'.':digest(this.entry));
  }
  async initialize(options:{deferSource?:boolean}={}){
   await mkdir(this.home,{recursive:true});
@@ -117,8 +121,10 @@ export class WorkflowKnowledge {
   this.currentHash=await sourceHash(this.options.cwd);
   this.currentProjectHash=await projectHash(this.options.cwd);
   try{this.inputParameters=this.options.paramsFile?JSON.parse(await readText(this.options.cwd,this.options.paramsFile)):{};}catch{this.inputParameters={};}
-  const available=(await files(this.options.cwd)).filter(f=>f.path.endsWith('.nf')&&!f.path.startsWith('fixtures/'));
-  if(!available.length){this.source=undefined;this.modelContext=await this.initialContext();return{status:'WAITING_FOR_SOURCE'};}
+  // Before the first write an imported workspace can contain many other
+  // entry workflows. Never infer one of them when Studio selected a target.
+  const available=(await files(this.options.cwd)).filter(f=>this.options.entry?f.path===this.entry:f.path.endsWith('.nf')&&!f.path.startsWith('fixtures/'));
+  if(!available.length){this.latest=undefined;this.source=undefined;this.modelContext=await this.initialContext();return{status:'WAITING_FOR_SOURCE'};}
   if(!available.some(f=>f.path===this.entry)){
    const terms=this.requests.join(' ').toLowerCase().match(/[A-Za-z][\w-]{3,}/g)??[];
    available.sort((a,b)=>terms.filter(t=>b.path.toLowerCase().includes(t)).length-terms.filter(t=>a.path.toLowerCase().includes(t)).length||a.path.localeCompare(b.path));this.entry=available[0].path;

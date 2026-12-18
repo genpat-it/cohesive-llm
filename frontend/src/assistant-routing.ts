@@ -7,9 +7,10 @@ export function initialAssistantMode(auth:{assistantRouting?:boolean;defaultCont
  return auth.assistantRouting===true?'auto':auth.defaultControllerMode??'staged';
 }
 
-export function chatRequest(text:string,node:{path:string;line:number}|null,mode:AssistantMode,goal:'functional'|'stub'){
+export function chatRequest(text:string,node:{path:string;line:number}|null,mode:AssistantMode,goal:'functional'|'stub',workflowEntry?:string){
  return {
   text,node,
+  ...(workflowEntry&&(mode==='auto'||mode==='staged'||mode==='draft')?{workflowEntry}:{}),
   ...(mode==='discussion'||mode==='legacy'?{}:{goal}),
   controllerMode:mode==='draft'?'staged':mode,
   ...(mode==='draft'?{draftFirst:true}:{})

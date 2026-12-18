@@ -72,3 +72,6 @@
 /* Each vertical label shares its horizontal centre with its own handle. */
 .editor-vertical-ports {display:flex;margin-inline:-10px;color:#3b5f61;font-size:10px;line-height:18px}
 .editor-vertical-ports span {flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.check-target {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:600;color:#294a62}
+.check-target select {max-width:min(100%,360px);min-width:0;color:#154e67;font:inherit;background:white;border:1px solid #bbccd9;border-radius:6px;padding:5px}

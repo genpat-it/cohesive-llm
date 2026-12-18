@@ -19,9 +19,9 @@ export function consoleRequest(intent:WorkflowIntent){
 // Only exclude the model's optional instrumented pass when there is positively
 // a console sink and no possible named target. The verifier still derives all
 // mandatory observation checks from the complete, unchanged intent.
-export async function consoleEntry(cwd:string,intent:WorkflowIntent){
+export async function consoleEntry(cwd:string,intent:WorkflowIntent,entry='main.nf'){
   if(!consoleRequest(intent))return false;
-  const analysis=await inspectObservedWorkflows(cwd).catch(()=>undefined);
+  const analysis=await inspectObservedWorkflows(cwd,entry).catch(()=>undefined);
   return !!analysis?.entryNode && analysis.tree?.status==='ANALYSED' &&
     !analysis.tree.errors?.length && analysis.tree.definitions.length===1 &&
     !analysis.tree.includes?.length && !analysis.targets.length &&
@@ -62,13 +62,13 @@ export function scopedExecution(result:WorkflowVerification){
 // A request for named records needs an observation as well as native execution.
 // Limit the optional second copy to a real invoked emit and a current request.
 // Never override an explicit tool setting, an execution restriction or a file check.
-export async function studioCheckOptions(cwd:string,input:WorkflowVerifyOptions,intent:WorkflowIntent){
+export async function studioCheckOptions(cwd:string,input:WorkflowVerifyOptions,intent:WorkflowIntent,entry='main.nf'){
   if(!plain(input)||input.channelObservation!==undefined)return input;
   const text=intent.requests.at(-1)?.text??'';
   if(!/\bnamed\s+(?:workflow\s+)?outputs?\b/i.test(text) ||
      !/\b(?:emit|return|show|inspect|capture|expose|report|make available)\b/i.test(text) ||
      /\b(?:once|twice|do not|don't|never|avoid|without|no|skip|instead of|only one|single execution|one execution|single run|one run)\b|[\x60"“”>]/i.test(text))return input;
-  const analysis=await inspectObservedWorkflows(cwd).catch(()=>undefined);
+  const analysis=await inspectObservedWorkflows(cwd,entry).catch(()=>undefined);
   if(!analysis?.entryNode||analysis.tree?.status!=='ANALYSED'||analysis.tree.errors?.length||!analysis.targets.length)return input;
   return {...input,channelObservation:true};
 }

@@ -4,7 +4,7 @@ import {ArrowDownRight,ArrowLeft,Check,ChevronDown,Code2,GitBranch,ListChecks,Pl
 import type {EditorDraft,EditorEvidence,EditorNode,EditorOperation,EditorPort,EditorScalar,EditorSource,OperatorCard,OperatorField,WorkflowEditorModel} from '../../shared/workflow-editor';
 import {api} from './api';
 import {type CodeLocation,sourceMatches,stepLocation,portraitLayout} from './workspace-layout';
-import {linkedOutput,preferredWorkflowEntry,type WorkflowFocus} from './live-state';
+import {linkedOutput,type WorkflowFocus} from './live-state';
 import '@xyflow/react/dist/style.css';
 import './workflow-diagram-editor.css';
 
@@ -127,17 +127,15 @@ type DiagramEditorProps={
   initialFocus?:WorkflowFocus;onFocusUsed?:()=>void;
   wide?:boolean;split?:boolean; locate?:CodeLocation;onPeek?:(location:EditorSource)=>void;
   onSaving?:(active:boolean)=>void;
-  project:string;entries:string[];changedKey:string;disabled:boolean;
+  project:string;entries:string[];entry:string;setEntry:(path:string)=>void;changedKey:string;disabled:boolean;
   onSource:(source:EditorSource)=>void;onSaved:()=>void|Promise<void>;onVerify:(entry:string)=>void;
 };
 export default function WorkflowDiagramEditor(props:DiagramEditorProps){
-  const [chosen,setChosen]=useState<string>();
-  const entry=preferredWorkflowEntry(props.entries,chosen);
-  return <EntryEditor key={entry} {...props} entry={entry} setEntry={setChosen}/>;
+  return <EntryEditor key={props.entry} {...props}/>;
 }
 
 function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVerify,onSaving,onPeek,locate,split=false,wide=false,initialFocus,onFocusUsed,entry,setEntry}:
-  DiagramEditorProps&{entry:string;setEntry:(path:string)=>void}){
+  DiagramEditorProps){
 
   // The key changes immediately when a different revision or request arrives.
   // Never render the preceding records while their replacement is loading.
@@ -364,7 +362,7 @@ function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVer
   const pickComponent=(id:string)=>{setComponent(id);if(edge)setPanel('selection');};
   return <div className="workflow-editor">
     <div className="editor-toolbar">
-      <label className="editor-entry"><span>Workflow file</span><select value={entry} onChange={event=>setEntry(event.target.value)} disabled={!!localBusy}>{entries.map(file=><option key={file}>{file}</option>)}</select></label>
+      <label className="editor-entry"><span>Workflow file</span><select value={entry} onChange={event=>setEntry(event.target.value)} disabled={disabled||!!localBusy}>{entries.map(file=><option key={file}>{file}</option>)}</select></label>
       <div className="editor-toolbar-actions">
         <button aria-pressed={overview&&!editing} onClick={()=>{setEditing(false);setOverview(true);}}>Overview</button>
         <button aria-pressed={!overview&&!editing} onClick={()=>{setEditing(false);setOverview(false);if(sample)setPanel('evidence');}}>Diagram</button>

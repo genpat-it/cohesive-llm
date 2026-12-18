@@ -80,7 +80,7 @@ async function measureEvidenceRevision(cwd:string,version:string,parser:string,p
    for(const candidate of [base,base+'.nf',base+'/main.nf'])if(byPath.has(candidate)){await visit(candidate);break;}
   }
  }
- await visit('main.nf');await visit('nextflow.config');
+ await visit(options?.entry??'main.nf');await visit('nextflow.config');
  for(const f of visible)if(/^(bin|scripts|templates)\//.test(f.path))await remember(f.path,dependencies,true);
  const inputPaths=new Set(visible.filter(f=>f.path.startsWith('fixtures/')).map(f=>f.path));
  if(paramsFile&&byPath.has(paramsFile)){
@@ -245,7 +245,8 @@ export class ToolEvidence {
   const kind=kindOf(name),details=result?.details;
   const reportedStatus=typeof details?.status==='string'?details.status:Array.isArray(details)&&details.length?details.some(d=>d.status==='FAIL')?'FAIL':details.every(d=>d.status==='PASS')?'PASS':'BLOCKED':undefined;
   const text=(result?.content??[]).filter((part:any)=>part.type==='text').map((part:any)=>part.text).join('\n');
-  const entry:EvidenceEntry={version:1,id:evidenceId,session:pending?.session??session,toolCallId:id,tool:name,kind,at:new Date().toISOString(),before,after,isError,reportedStatus,mode:details?.mode??details?.execution?.mode,entryPath:args?.entry??details?.entry??'main.nf',subject:JSON.stringify([name,name==='bash'?hash(args):args?.entry??args?.path??'main.nf',args?.mode??null,before.version,before.parser]),summary:excerpt(text,1100),input:excerpt(JSON.stringify(args)??'null',350),contentHash:hash({content:result?.content,isError}),artifact:'',sha256:''};
+  const entryPath=args?.entry??details?.entry??before.executionCoverage?.entry??'main.nf';
+  const entry:EvidenceEntry={version:1,id:evidenceId,session:pending?.session??session,toolCallId:id,tool:name,kind,at:new Date().toISOString(),before,after,isError,reportedStatus,mode:details?.mode??details?.execution?.mode,entryPath,subject:JSON.stringify([name,name==='bash'?hash(args):args?.entry??args?.path??entryPath,args?.mode??null,before.version,before.parser]),summary:excerpt(text,1100),input:excerpt(JSON.stringify(args)??'null',350),contentHash:hash({content:result?.content,isError}),artifact:'',sha256:''};
   const fullPath=name==='bash'&&typeof details?.fullOutputPath==='string'?details.fullOutputPath:undefined;
   if(fullPath){
    const destination=resolve(this.root,'objects',entry.id+'-stdout.txt');

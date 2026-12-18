@@ -45,7 +45,12 @@ export function parseWorkflowIntent(text:string):WorkflowIntent{
  * or scientific truth; only independently admitted checks can certify a clause. */
 export class WorkflowIntentLedger {
  private path:string;
- constructor(private options:{state:string;publicSources?:string}){this.path=resolve(options.state,'workflow','intent.json');}
+ constructor(private options:{state:string;publicSources?:string;entry?:string}){
+  // Keep the conversation shared, but never test a sibling workflow against
+  // requirements collected for another entry. Preserve existing root ledgers.
+  const entry=options.entry??'main.nf';
+  this.path=resolve(options.state,'workflow',entry==='main.nf'?'intent.json':'intent-'+sha(entry)+'.json');
+ }
  async read():Promise<WorkflowIntent>{
   try{return parseWorkflowIntent(await readFile(this.path,'utf8'));}
   catch(e:any){if(e.code!=='ENOENT')throw e;return{version:1,id:randomUUID(),requests:[],requirements:[],assumptions:[],scope:'Ordered scientist requests and source-backed proposed clauses; quotations alone do not certify complete intent coverage.'};}

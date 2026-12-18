@@ -7,7 +7,7 @@ import {Activity,ArrowDownToLine,ArrowRight,ArrowUp,Check,CheckCircle2,ChevronDo
 import {api,setCsrf,endpoint,download} from './api';
 import GraphEvidence from './GraphEvidence';
 import WorkflowVerification from './WorkflowVerification';
-import {linkedWorkflow,type WorkflowFocus,LiveSourceState,activeJob,inProgressNotice,preferredLiveFile,saveProjectSource,editorRefreshKey,validationRequest} from './live-state';
+import {linkedWorkflow,type WorkflowFocus,LiveSourceState,activeJob,inProgressNotice,preferredLiveFile,saveProjectSource,editorRefreshKey,validationRequest,verificationRequest,workflowTarget,matchesEntry} from './live-state';
 import type {Project,Session,Message,StudioEvent,FileEntry,Validation,Witness,KnowledgeCheck,ControllerProgress,WorkflowRequirements,WorkflowVerificationView,StudioJob} from '../../shared/types';
 import {assistantRoute,chatRequest,initialAssistantMode,openConversations,restoredRoute,type AssistantMode,type AssistantRoute} from './assistant-routing';
 const Editor=lazy(()=>import('./Editor'));
@@ -20,9 +20,10 @@ export default function App(){
  const[messages,setMessages]=useState<Message[]>([]),[events,setEvents]=useState<StudioEvent[]>([]),[eventAfter,setEventAfter]=useState(0),[prompt,setPrompt]=useState(''),[busy,setBusy]=useState(false),[stream,setStream]=useState('');
  const[fileList,setFileList]=useState<FileEntry[]>([]),[selectedFile,setSelectedFile]=useState('main.nf'),[source,setSource]=useState(''),[saved,setSaved]=useState<string>(),[before,setBefore]=useState('');
  const[runtimeProfile,setRuntimeProfile]=useState({version:'26.10.5',parser:'v2'});
- const[validation,setValidation]=useState<Validation|null>(null),[witness,setWitness]=useState<Witness[]>([]);
- const[knowledgeCheck,setKnowledgeCheck]=useState<KnowledgeCheck|null>(null);
- const[assistantMode,setAssistantMode]=useState<AssistantMode>('staged'),[controllerProgress,setControllerProgress]=useState<ControllerProgress|null>(null),[workflowRequirements,setWorkflowRequirements]=useState<WorkflowRequirements|null>(null),[workflowVerification,setWorkflowVerification]=useState<WorkflowVerificationView|null>(null),[verifyGoal,setVerifyGoal]=useState<'functional'|'stub'>('functional');
+ const [entryChoice,setEntryChoice]=useState<string>(),entryRef=useRef<string|undefined>(undefined);
+ const [lastValidation,setValidation]=useState<Validation|null>(null),[lastWitness,setWitness]=useState<Witness[]>([]);
+ const[lastKnowledge,setKnowledgeCheck]=useState<KnowledgeCheck|null>(null);
+ const[assistantMode,setAssistantMode]=useState<AssistantMode>('staged'),[lastProgress,setControllerProgress]=useState<(ControllerProgress&{entry?:string})|null>(null),[lastRequirements,setWorkflowRequirements]=useState<(WorkflowRequirements&{entry?:string})|null>(null),[lastVerification,setWorkflowVerification]=useState<WorkflowVerificationView|null>(null),[verifyGoal,setVerifyGoal]=useState<'functional'|'stub'>('functional');
  const[routing,setRouting]=useState(false),[route,setRoute]=useState<AssistantRoute|null>(null);
  const sessionRef=useRef(session?.id),sending=useRef(false);sessionRef.current=session?.id;
  function configureAssistant(auth:Parameters<typeof initialAssistantMode>[0]){
@@ -54,7 +55,9 @@ export default function App(){
   window.addEventListener('keydown',close);
   return()=>{media.removeEventListener('change',resize);window.removeEventListener('keydown',close);};
  },[drawer]);
- const hasWorkflow=!!project&&fileList.some(file=>file.path.endsWith('.nf'));
+ const entries=fileList.map(file=>file.path).filter(path=>path.endsWith('.nf'));
+ const {entry,pending,chatEntry}=workflowTarget(entries,entryChoice,busy);
+ const hasWorkflow=!!project&&!!entry&&!pending;
  const sidebar=sidebarPreference??(!layout.desktop||!hasWorkflow);
  const expanded=wide&&tab==='workflow'&&hasWorkflow;
  const split=layout.desktop&&layout.enabled&&!sidebar&&!expanded&&tab==='workflow'&&hasWorkflow;
@@ -78,18 +81,37 @@ export default function App(){
  const bottom=useRef<HTMLDivElement>(null),upload=useRef<HTMLInputElement>(null),fileRef=useRef(selectedFile);fileRef.current=selectedFile;
  const dirtyFile=useRef(false);dirtyFile.current=dirty;
  const live=useRef(new LiveSourceState()),projectRef=useRef<string|undefined>(project?.id),jobEpoch=useRef(0),artifactEpoch=useRef(0),manualFile=useRef(false);projectRef.current=project?.id;
+ // The artifacts API holds the latest project result, which may have come
+ // from a different workflow. Only display evidence for the selected entry.
+ const validation=lastValidation&&matchesEntry(entry,lastValidation)&&(!live.current.hash||lastValidation.sourceHash===live.current.hash)?lastValidation:null;
+ const workflowVerification=lastVerification&&matchesEntry(entry,lastVerification)?lastVerification:null;
+ const workflowRequirements=lastRequirements&&matchesEntry(entry,lastRequirements)?lastRequirements:null;
+ const controllerProgress=lastProgress&&matchesEntry(entry||'main.nf',lastProgress)?lastProgress:null;
+ const knowledgeCheck=entry==='main.nf'?lastKnowledge:null;
+ const witness=entry==='main.nf'?lastWitness:[];
+ function followWorkflow(path?:string){
+  if(entryRef.current===path)return false;
+  entryRef.current=path;setEntryChoice(path);sourceTicket.current++;
+  manualFile.current=false;setLocate(undefined);setSelectedNode(null);setBefore('');
+  return true;
+ }
+ function chooseWorkflow(path:string){
+  if(!project||writing||dirtyFile.current||!entries.includes(path))return;
+  followWorkflow(path);
+  void guard(()=>refreshFiles(project));
+ }
  const guard=async(fn:()=>Promise<void>)=>{setError('');try{await fn();}catch(e:any){setError(e.message);}};
  async function refreshProjects(){const data=await api('/projects');setProjects(data.projects);return data.projects as Project[];}
  async function refreshFiles(p:Project,load=true,readArtifacts=true,opening=false){
   if(projectRef.current!==p.id)return;
-  const ticket=live.current.begin(),epoch=artifactEpoch.current,data=await api(`/projects/${p.id}/files`),path=preferredLiveFile(data.files,fileRef.current,manualFile.current);
+  const ticket=live.current.begin(),epoch=artifactEpoch.current,data=await api(`/projects/${p.id}/files`),path=preferredLiveFile(data.files,fileRef.current,manualFile.current,entryRef.current);
   const content=path&&load?await api(`/projects/${p.id}/file?path=${encodeURIComponent(path)}`):undefined;
   if(projectRef.current!==p.id||!live.current.accepts(ticket))return;
   live.current.hash=data.sourceHash??live.current.hash;
   setFileList(data.files);
   // A reconnect or a file event may finish while the scientist is typing in Code.
   if(content&&!dirtyFile.current&&(!manualFile.current||fileRef.current===path||!data.files.some((f:FileEntry)=>f.path===fileRef.current))){
-   setSelectedFile(path);setSource(content.text);setSaved(content.text);
+   fileRef.current=path;setSelectedFile(path);setSource(content.text);setSaved(content.text);
   }
   if(!readArtifacts)return;
   const a=await api(`/projects/${p.id}/artifacts`);if(projectRef.current!==p.id||!live.current.accepts(ticket))return;
@@ -98,7 +120,14 @@ export default function App(){
   if(opening)setVerifyGoal(a.defaultGoal==='stub'?'stub':'functional');
   if(epoch===artifactEpoch.current){setValidation(a.validation);setWitness(a.witness??[]);setKnowledgeCheck(a.knowledge??null);setControllerProgress(a.controllerProgress??null);setWorkflowRequirements(a.workflowRequirements??null);setWorkflowVerification(a.workflowVerification??null);setRuntimeProfile(a.runtime??{version:'26.10.5',parser:'v2'});}
  }
- async function chooseSession(s:Session){const owner=projectRef.current;const data=await api(`/sessions/${s.id}`);if(projectRef.current!==owner)return;setEventAfter(data.lastEventId);sessionRef.current=s.id;setSession(s);setRoute(restoredRoute(data));setEvents(data.events);setStream('');setSelectedNode(null);setMessages(data.messages);const current=activeJob(data.jobs);setJob(current);setBusy(!!current);}
+ async function chooseSession(s:Session,owner=project){
+  if(!owner)return;
+  const data=await api(`/sessions/${s.id}`);
+  if(projectRef.current!==owner.id)return;
+  setEventAfter(data.lastEventId);sessionRef.current=s.id;setSession(s);setRoute(restoredRoute(data));setEvents(data.events);setStream('');setSelectedNode(null);setMessages(data.messages);
+  const current=activeJob(data.jobs);setJob(current);setBusy(!!current);
+  if(followWorkflow(data.workflowEntry))await refreshFiles(owner);
+ }
  async function openWorkspace(){
   const ps=await refreshProjects();
   const link=linkedWorkflow(ps,window.location.hash);
@@ -109,13 +138,13 @@ export default function App(){
   else setShowChat(true);
  }
  function clearEditor(){
-   sourceTicket.current++;
+   followWorkflow();sourceTicket.current++;
    setSelectedFile('main.nf');setSource('');setSaved(undefined);setBefore('');
    setSelectedNode(null);setLocate(undefined);setDiagramSaving(false);
  }
  async function chooseProject(p:Project,focus?:WorkflowFocus){if(!discardAllowed())return;clearEditor();live.current.reset();setVerifyGoal('functional');setDrawer(false);setShowChat(false);setWide(!!focus);setInitialFocus(focus);setBusy(false);setMessages([]);setSessions([]);setEvents([]);setStream('');setTab('workflow');setFileList([]);manualFile.current=false;projectRef.current=p.id;setProject(p);sessionRef.current=undefined;setSession(null);setRoute(null);setJob(null);setKnowledgeCheck(null);setWorkflowVerification(null);setControllerProgress(null);setWorkflowRequirements(null);setWitness([]);setValidation(null);await refreshFiles(p,true,true,true);if(projectRef.current!==p.id)return;const conversations=await openConversations(p.id,api,navigator.locks);
   if(projectRef.current!==p.id)return;
-  setSessions(conversations);await chooseSession(conversations[0]);}
+  setSessions(conversations);await chooseSession(conversations[0],p);}
  useEffect(()=>{
   let active=true;
   void(async()=>{
@@ -163,14 +192,55 @@ export default function App(){
    // Preserve the block boundary instead of joining the next answer to the last word.
    if(e.kind==='model_call')setStream(text=>text&&!text.endsWith('\n\n')?text+'\n\n':text);
    if(e.kind==='first_entry_contract'&&data.phase==='REQUESTED'){
-    setControllerProgress({mode:'staged',stage:'implement',detail:'Writing the first main.nf draft…'});
+    const path=data.path??entryRef.current??'main.nf';
+    followWorkflow(path);
+    setControllerProgress({mode:'staged',stage:'implement',entry:path,detail:'Writing the first '+path+' draft…'});
+   }
+   if(e.kind==='draft_saved'&&data.path){
+    followWorkflow(data.path);
+    live.current.changed(data.sourceHash??live.current.hash,()=>void guard(()=>refreshFiles(p,true,false)));
+   }
+   if(e.kind==='studio_partial_handoff'&&data.detail){
+    setControllerProgress({mode:'staged',stage:'blocked',entry:data.entry??entryRef.current,detail:data.detail});
    }
    if(e.kind==='text_delta')setStream(text=>text+data.text);
    if(e.kind==='assistant'){setStream('');void api(`/sessions/${s.id}`).then(result=>{if(projectRef.current===p.id&&sessionRef.current===s.id)setMessages(result.messages);});}
    if(e.kind==='validation')setValidation(data);if(e.kind==='witness')setWitness(data);if(e.kind==='knowledge_completion')setKnowledgeCheck(data);if(e.kind==='controller_progress')setControllerProgress(data);if(e.kind==='workflow_requirements')setWorkflowRequirements(data);if(e.kind==='workflow_verification')setWorkflowVerification(data);
-   if(e.kind==='job'&&data.kind!=='diagram'&&!data.analysis){jobEpoch.current++;if(['running','queued'].includes(data.status)){if(data.kind==='chat')setRoute(previous=>assistantRoute(data)??(previous?.jobId===data.id?previous:null));setBusy(true);setJob(previous=>({...previous,...data,createdAt:previous&&previous.id===data.id?previous.createdAt:e.createdAt}));}else{setBusy(false);setJob(null);setStream('');if(data.message)setError(data.message);void refreshFiles(p);}}
+   if(e.kind==='job'&&data.kind!=='diagram'&&!data.analysis){
+    const epoch=++jobEpoch.current;
+    if(['running','queued'].includes(data.status)){
+     if(data.kind==='chat'){
+      if(data.workflowEntry)followWorkflow(data.workflowEntry);
+      setRoute(previous=>assistantRoute(data)??(previous?.jobId===data.id?previous:null));
+     }
+     setBusy(true);setJob(previous=>({...previous,...data,createdAt:previous&&previous.id===data.id?previous.createdAt:e.createdAt}));
+    }else{
+     setBusy(false);setJob(null);setStream('');
+     if(data.message)setError(data.message);
+     void guard(async()=>{
+      // A stopped draft may have no file. Restore the last saved entry
+      // before applying a later edit to an existing workflow.
+      if(data.kind==='chat'&&data.workflowEntry){
+       const saved=await api(`/sessions/${s.id}`);
+       if(epoch!==jobEpoch.current||projectRef.current!==p.id||sessionRef.current!==s.id)return;
+       if(entryRef.current===data.workflowEntry)followWorkflow(saved.workflowEntry);
+      }
+      await refreshFiles(p);
+     });
+    }
+   }
   };
-  es.onopen=()=>{const epoch=jobEpoch.current;void api(`/sessions/${s.id}`).then(data=>{if(projectRef.current!==p.id||sessionRef.current!==s.id||epoch!==jobEpoch.current)return;setRoute(restoredRoute(data));const current=activeJob(data.jobs);setJob(current);setBusy(!!current);setMessages(data.messages);});void guard(()=>refreshFiles(p));};
+  es.onopen=()=>{
+   const epoch=jobEpoch.current;
+   void guard(async()=>{
+    const data=await api(`/sessions/${s.id}`);
+    if(projectRef.current!==p.id||sessionRef.current!==s.id||epoch!==jobEpoch.current)return;
+    const current=activeJob(data.jobs);
+    if(current?.kind==='chat'&&data.workflowEntry)followWorkflow(data.workflowEntry);
+    setRoute(restoredRoute(data));setJob(current);setBusy(!!current);setMessages(data.messages);
+    await refreshFiles(p);
+   });
+  };
   es.onerror=()=>{};return()=>{es.close();};
  },[session?.id,project?.id,eventAfter,visible||busy]);
  useEffect(()=>()=>live.current.reset(),[]);
@@ -191,7 +261,7 @@ export default function App(){
    }
    if(!s)return;
    const epoch=jobEpoch.current,artifacts=artifactEpoch.current;
-   const result=await api('/sessions/'+s.id+'/messages',chatRequest(prompt,selectedNode,assistantMode,verifyGoal));
+   const result=await api('/sessions/'+s.id+'/messages',chatRequest(prompt,selectedNode,assistantMode,verifyGoal,routing?chatEntry:undefined));
    if(sessionRef.current!==s.id)return;
    const selected=assistantRoute(result),routed=assistantMode==='auto'||assistantMode==='discussion';
    setRoute(selected);setMessages(ms=>[...ms,{role:'user',text:prompt,createdAt:new Date().toISOString()}]);
@@ -202,7 +272,8 @@ export default function App(){
     return;
    }
    if(assistantMode==='discussion'||selected?.route==='discussion')return;
-   setBefore(source);setLocate(undefined);setEditorEpoch(epoch=>epoch+1);setTab('workflow');
+   if(result.workflowEntry&&(epoch===jobEpoch.current||entryRef.current===result.workflowEntry))followWorkflow(result.workflowEntry);
+   setBefore(result.workflowEntry&&result.workflowEntry!==selectedFile?'':source);setLocate(undefined);setEditorEpoch(epoch=>epoch+1);setTab('workflow');
    if(artifacts===artifactEpoch.current){
     setControllerProgress(null);
     if(workflowVerification)setWorkflowVerification({...workflowVerification,status:'BLOCKED',complete:false,stale:true});
@@ -258,11 +329,11 @@ export default function App(){
    }finally{setSaving(false);}
  }
  async function changeRuntime(profile:{version:string;parser:string}){if(!project)return;await guard(async()=>{setRuntimeProfile(await api(`/projects/${project.id}/runtime`,profile,'PUT'));await refreshFiles(project,false);});}
- async function runCheck(mode:string){if(!session)return;await guard(async()=>{setTab('checks');await api(`/sessions/${session.id}/validate`,validationRequest(mode));setBusy(true);});}
- async function verifyWorkflow(forceRun=false,entry?:string){if(!session)return;await guard(async()=>{await api(`/sessions/${session.id}/verify`,{goal:verifyGoal,forceRun,...(entry?{entry,channelObservation:true}:{})});setBusy(true);setTab('checks');});}
+ async function runCheck(mode:string){if(!session||!hasWorkflow)return;await guard(async()=>{setTab('checks');await api(`/sessions/${session.id}/validate`,validationRequest(mode,false,entry));setBusy(true);});}
+ async function verifyWorkflow(forceRun=false,fromDiagram=false){if(!session||!hasWorkflow)return;await guard(async()=>{await api(`/sessions/${session.id}/verify`,verificationRequest(verifyGoal,forceRun,entry,fromDiagram));setBusy(true);setTab('checks');});}
  async function importRepository(event:React.FormEvent){event.preventDefault();if(!project)return;setSubmitting(true);await guard(async()=>{await api(`/projects/${project.id}/import`,{url:gitUrl});setModal(null);setGitUrl('');await refreshFiles(project);setTab('workflow');setShowChat(false);});setSubmitting(false);}
  async function importArchive(file:File){if(!project)return;await guard(async()=>{await api(`/projects/${project.id}/import`,file);await refreshFiles(project);setTab('workflow');setShowChat(false);});}
- const tools=events.filter(e=>e.kind==='tool_start'||e.kind==='tool_end'||e.kind==='model_call'||e.kind==='usage'||e.kind==='job'||['controller_progress','controller_issue','controller_outcome','first_entry_contract','draft_saved','probe_redirect','context_audit'].includes(e.kind)||e.kind.startsWith('workflow_')||e.kind.startsWith('knowledge_'));
+ const tools=events.filter(e=>e.kind==='tool_start'||e.kind==='tool_end'||e.kind==='model_call'||e.kind==='usage'||e.kind==='job'||['studio_partial_handoff','controller_progress','controller_issue','controller_outcome','first_entry_contract','draft_saved','probe_redirect','context_audit'].includes(e.kind)||e.kind.startsWith('workflow_')||e.kind.startsWith('knowledge_'));
  const activeRoute=route&&(!job||route.jobId===job.id)?route:null;
  const discussing=activeRoute?.route==='discussion';
  const currentTool=[...events].reverse().find(e=>e.kind==='tool_start');const passed=workflowVerification?workflowVerification.complete&&!workflowVerification.stale:validation?.status==='PASS'&&(!knowledgeCheck||knowledgeCheck.status==='PASS');const ongoing=discussing?undefined:inProgressNotice(job,clock);
@@ -299,7 +370,7 @@ export default function App(){
  </div>
  {tab==='workflow'&&!hasWorkflow&&<section className="workflow-start">
   {busy?<Loader2 className="spin" size={26}/>:<GitBranch size={26}/>}
-  <h2>{busy&&discussing?'Read-only discussion':busy?'Waiting for the first workflow file':'No workflow saved yet'}</h2>
+  <h2>{busy&&discussing?'Read-only discussion':busy?entry?'Waiting for '+entry:'Waiting for the first workflow file':'No workflow saved yet'}</h2>
   <p role="status">{busy&&discussing?'Your answer will appear in chat. Your project files will stay unchanged.':busy?controllerProgress?.detail||'The diagram will appear as soon as a workflow file is saved.':fileList.length?'The project contains files. Ask the assistant to build a workflow from them.':'Describe your request in chat or bring an existing workflow into this workspace.'}</p>
   <div>
    <button onClick={focusChat}><MessageSquare size={15}/>{busy?'Follow in chat':'Open chat'}</button>
@@ -339,7 +410,7 @@ export default function App(){
  {split&&<Divider pane="code" {...layout.divider}/>}
  {hasWorkflow&&project&&
   <div className="workflow-pane" hidden={tab!=='workflow'}>
-  <WorkflowDiagramEditor split={split} wide={wide} initialFocus={initialFocus} onFocusUsed={()=>setInitialFocus(undefined)} key={project.id} project={project.id} entries={fileList.filter(file=>file.path.endsWith('.nf')).map(file=>file.path)}
+  <WorkflowDiagramEditor split={split} wide={wide} initialFocus={initialFocus} onFocusUsed={()=>setInitialFocus(undefined)} key={project.id} project={project.id} entries={entries} entry={entry} setEntry={chooseWorkflow}
    changedKey={editorRefreshKey(live.current.hash,runtimeProfile,workflowVerification,editorEpoch)}
    disabled={busy||dirty||saving}
    locate={split&&!dirty?locate:undefined}
@@ -347,8 +418,14 @@ export default function App(){
    onSource={location=>void selectFile(location.path,location)}
    onSaving={setDiagramSaving}
    onSaved={()=>{setSelectedNode(null);setLocate(undefined);return guard(()=>refreshFiles(project));}}
-   onVerify={entry=>void verifyWorkflow(false,entry)}/></div>}
- {tab==='checks'&&<div className="checks"><div className="checks-intro"><span className="section-icon"><ShieldCheck size={22}/></span><h2>Check the workflow</h2><p>Inspect syntax, preview the steps, or run with project inputs.<br/>Execution output and behavioral checks show their own evidence.</p></div><div className="runtime-profile"><label>Nextflow version<select aria-label="Nextflow version" value={runtimeProfile.version} disabled={busy||!project} onChange={e=>void changeRuntime({...runtimeProfile,version:e.target.value})}><option value="26.10.5">26.10.5 · current syntax</option><option value="26.04.6">26.04.6 · workflow study</option></select></label><label>Workflow compatibility<select aria-label="Workflow compatibility" value={runtimeProfile.parser} disabled={busy||!project} onChange={e=>void changeRuntime({...runtimeProfile,parser:e.target.value})}><option value="v2">Current DSL2 syntax</option><option value="v1">Legacy DSL2 libraries</option></select></label></div>{runtimeProfile.parser==='v1'&&<p className="runtime-note">Legacy mode supports older Groovy-based workflows. Check the source notes in Workflow for syntax the editor could only partially read.</p>}<div className="check-actions">{[['lint','Syntax','Parse and analyse the source'],['preview','Preview','Construct the workflow graph'],['stub','Stub run','Run source-owned test stubs'],['functional','Run workflow','Execute using project inputs']].map(([mode,title,description])=><button key={mode} disabled={writing||dirty||!session} onClick={()=>void runCheck(mode)}><Play size={15}/><strong>{title}</strong><span>{description}</span></button>)}</div><WorkflowVerification check={workflowVerification} requirements={workflowRequirements} progress={controllerProgress} busy={busy} goal={verifyGoal} onGoal={setVerifyGoal} onVerify={forceRun=>void verifyWorkflow(forceRun)} available={!writing&&!dirty&&!!session&&fileList.some(file=>file.path.endsWith('.nf'))}/><GraphEvidence check={knowledgeCheck} onSource={(path,line)=>void selectFile(path,{path,line})}/>{validation&&<div className="result-card"><div><span className={'verdict '+validation.status.toLowerCase()}>{validation.status}</span><strong>{validation.mode} · Nextflow {validation.version}{validation.parser==='v1'?' · legacy DSL2':validation.parser==='v2'?' · current DSL2':''}</strong><small>{(validation.elapsedMs/1000).toFixed(1)}s</small></div>{validation.findings.map((f,i)=><p key={i}>{f.detail}</p>)}{(validation.stderr||validation.stdout)&&<details><summary>Execution output</summary><pre>{validation.stdout+'\n'+validation.stderr}</pre></details>}</div>}{witness.map((w,i)=><div className="result-card" key={i}><div><span className={'verdict '+w.status.toLowerCase()}>{w.status}</span><strong>{w.relation.replaceAll('_',' ')}</strong></div><p>{w.detail}</p><small>{w.runs} controlled executions · {w.evidenceScope}</small>{w.status==='FAIL'&&<details><summary>Counterexample</summary><pre>{JSON.stringify({samples:w.samples,baseline:w.baseline,followup:w.followup},null,2)}</pre></details>}</div>)}{!validation&&!knowledgeCheck&&!workflowVerification&&!witness.length&&<div className="check-empty">No checks have run in this project yet.</div>}</div>}
+   onVerify={()=>void verifyWorkflow(false,true)}/></div>}
+ {tab==='checks'&&<div className="checks"><div className="checks-intro"><span className="section-icon"><ShieldCheck size={22}/></span><h2>Check the workflow</h2>
+  {hasWorkflow&&<label className="check-target">Workflow file
+   <select aria-label="Workflow to check" value={entry} disabled={writing||dirty} onChange={event=>chooseWorkflow(event.target.value)}>
+    {entries.map(path=><option key={path}>{path}</option>)}
+   </select>
+  </label>}
+  <p>Inspect syntax, preview the steps, or run with project inputs.<br/>Execution output and behavioral checks show their own evidence.</p></div><div className="runtime-profile"><label>Nextflow version<select aria-label="Nextflow version" value={runtimeProfile.version} disabled={busy||!project} onChange={e=>void changeRuntime({...runtimeProfile,version:e.target.value})}><option value="26.10.5">26.10.5 · current syntax</option><option value="26.04.6">26.04.6 · workflow study</option></select></label><label>Workflow compatibility<select aria-label="Workflow compatibility" value={runtimeProfile.parser} disabled={busy||!project} onChange={e=>void changeRuntime({...runtimeProfile,parser:e.target.value})}><option value="v2">Current DSL2 syntax</option><option value="v1">Legacy DSL2 libraries</option></select></label></div>{runtimeProfile.parser==='v1'&&<p className="runtime-note">Legacy mode supports older Groovy-based workflows. Check the source notes in Workflow for syntax the editor could only partially read.</p>}<div className="check-actions">{[['lint','Syntax','Parse and analyse the source'],['preview','Preview','Construct the workflow graph'],['stub','Stub run','Run source-owned test stubs'],['functional','Run workflow','Execute using project inputs']].map(([mode,title,description])=><button key={mode} disabled={writing||dirty||!session||!hasWorkflow} onClick={()=>void runCheck(mode)}><Play size={15}/><strong>{title}</strong><span>{description}</span></button>)}</div><WorkflowVerification check={workflowVerification} requirements={workflowRequirements} progress={controllerProgress} busy={busy} goal={verifyGoal} onGoal={setVerifyGoal} onVerify={forceRun=>void verifyWorkflow(forceRun)} available={!writing&&!dirty&&!!session&&hasWorkflow}/><GraphEvidence check={knowledgeCheck} onSource={(path,line)=>void selectFile(path,{path,line})}/>{validation&&<div className="result-card"><div><span className={'verdict '+validation.status.toLowerCase()}>{validation.status}</span><strong>{validation.mode} · Nextflow {validation.version}{validation.parser==='v1'?' · legacy DSL2':validation.parser==='v2'?' · current DSL2':''}</strong><small>{(validation.elapsedMs/1000).toFixed(1)}s</small></div>{validation.findings.map((f,i)=><p key={i}>{f.detail}</p>)}{(validation.stderr||validation.stdout)&&<details><summary>Execution output</summary><pre>{validation.stdout+'\n'+validation.stderr}</pre></details>}</div>}{witness.map((w,i)=><div className="result-card" key={i}><div><span className={'verdict '+w.status.toLowerCase()}>{w.status}</span><strong>{w.relation.replaceAll('_',' ')}</strong></div><p>{w.detail}</p><small>{w.runs} controlled executions · {w.evidenceScope}</small>{w.status==='FAIL'&&<details><summary>Counterexample</summary><pre>{JSON.stringify({samples:w.samples,baseline:w.baseline,followup:w.followup},null,2)}</pre></details>}</div>)}{!validation&&!knowledgeCheck&&!workflowVerification&&!witness.length&&<div className="check-empty">{pending?'Waiting for the new workflow file.':'No current checks to show for this workflow.'}</div>}</div>}
  <footer className="workspace-footer"><span><span className={'mini-dot '+(busy?'amber':'green')}/>{busy?'Operation in progress':'Ready'}{project&&<span className="footer-divider">·</span>}{project&&<span>{fileList.length} files</span>}</span><span>{dirty?'Saved revision only':workflowVerification?.stale?'Previous check is stale':workflowVerification?.complete?'Checks complete':workflowVerification?'Check coverage incomplete':'Nextflow DSL2'}</span></footer></section>
  {activity&&<aside className="activity-panel"><div className="section-heading"><h2><Terminal size={15}/>Agent activity</h2><button title="Close activity" onClick={()=>setActivity(false)}><X size={16}/></button></div><p className="activity-note">Actual model calls, tools, and execution events.</p>{tools.map(e=><details key={e.id} className="activity-event"><summary><span className={'event-dot '+(e.kind==='tool_end'?'complete':'')}/><span>{e.kind==='tool_start'?(e.data as any).name:e.kind.replaceAll('_',' ')}</span><small>{new Date(e.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></summary><pre>{JSON.stringify(e.data,null,2)}</pre></details>)}{!tools.length&&<p className="activity-note">Activity will appear when you send a request.</p>}</aside>}
  </Suspense></main></div><input ref={upload} type="file" accept=".zip" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void importArchive(f);e.target.value='';}}/>

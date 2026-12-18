@@ -9,7 +9,11 @@ export class LiveSourceState {
  reset(){clearTimeout(this.timer);this.timer=undefined;this.generation++;this.serial++;this.hash='';}
 }
 export function currentDiagram(diagram:Diagram|null,hash:string){return !diagram||!hash||(diagram.revisionHash??diagram.sourceHash)===hash;}
-export function preferredLiveFile(files:FileEntry[],current:string,manual:boolean){return !manual&&files.some(file=>file.path==='main.nf')?'main.nf':files.some(file=>file.path===current)?current:files.find(file=>file.path.endsWith('.nf'))?.path??files[0]?.path;}
+export function preferredLiveFile(files:FileEntry[],current:string,manual:boolean,entry='main.nf'){
+ if(!manual&&files.some(file=>file.path===entry))return entry;
+ if(files.some(file=>file.path===current))return current;
+ return preferredWorkflowEntry(files.map(file=>file.path).filter(path=>path.endsWith('.nf'))) || files[0]?.path;
+}
 // An undefined baseline means the editor has never loaded a file. An
 // existing, empty file still needs the ordinary text conflict check.
 export async function saveProjectSource(
@@ -30,6 +34,21 @@ export function preferredWorkflowEntry(entries:string[],chosen?:string){
  if(chosen&&entries.includes(chosen))return chosen;
  return entries.includes('main.nf')?'main.nf':entries[0]??'';
 }
+/** A pending new file must not display the old entry's diagram or receipts. */
+export function workflowTarget(entries:string[],choice:string|undefined,busy:boolean){
+ const pending=!!choice&&busy&&!entries.includes(choice);
+ const entry=pending?choice:preferredWorkflowEntry(entries,choice);
+ // Browsing a module before an entry exists does not authorize edits to it.
+ const chatEntry=choice&&entries.includes(choice)?choice:undefined;
+ return {entry,pending,chatEntry};
+}
+
+/** Older Studio jobs implicitly targeted the project root. Compare full paths,
+ * including for nested main.nf files, and reject contradictory receipts. */
+export function matchesEntry(entry:string,result:{entry?:string;identityRequest?:{entry?:string};execution?:{entry?:string}}){
+ const paths=[result.entry,result.identityRequest?.entry,result.execution?.entry].filter((path):path is string=>!!path);
+ return paths.length?paths.every(path=>path.replace(/^\.\//,'')===entry):entry==='main.nf';
+}
 export function activeJob(jobs:StudioJob[]){return jobs.find(job=>job.kind!=='diagram'&&['queued','running'].includes(job.status))??null;}
 export function inProgressNotice(job:StudioJob|null,now=Date.now()){
  const started=Date.parse(job?.startedAt??job?.createdAt??'');
@@ -42,8 +61,12 @@ export function editorRefreshKey(source:string,runtime:{version:string;parser:st
  return JSON.stringify([source,runtime.version,runtime.parser,check?.receiptIds?.at(-1),check?.stale,epoch]);
 }
 
-export function validationRequest(mode:string,fromDiagram=false){
- return fromDiagram||mode==='functional'||mode==='stub'?{mode,useProjectInputs:true}:{mode};
+export function validationRequest(mode:string,fromDiagram=false,entry?:string){
+ return {mode,...(entry?{entry}:{}),...(fromDiagram||mode==='functional'||mode==='stub'?{useProjectInputs:true}:{})};
+}
+
+export function verificationRequest(goal:'functional'|'stub',forceRun:boolean,entry:string,fromDiagram=false){
+ return {goal,forceRun,entry,...(fromDiagram?{channelObservation:true}:{})};
 }
 
 // A link selects an output within the signed-in project list. It cannot
