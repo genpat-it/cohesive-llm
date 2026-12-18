@@ -13,15 +13,21 @@ Cohesive LLM is a self-hosted workspace for discussing, building, and checking N
 
 ## Using Studio
 
-[Step-by-step usage guide](docs/USAGE.md) · [Screenshot gallery](docs/screenshots/README.md) · [Video walkthrough](docs/demo/README.md)
+[Step-by-step usage guide](docs/USAGE.md) · [Screenshot gallery](docs/screenshots/README.md) · [Live video walkthrough (3 min 28 s)](docs/demo/README.md)
 
-[![Expanded workspace showing how the input table feeds two reports](docs/screenshots/current/04-expanded-workflow.png)](docs/USAGE.md)
+Follow a real paired-end preprocessing workflow using public *Staphylococcus aureus* read subsets from two sequencing runs. Studio generates the Nextflow source, executes the local fastp and FastQC tools, and lets the scientist follow each accession through its preprocessing and report branches.
 
-| Inspect the sample and recorded outputs | Review a visual edit before applying |
+[![Full preprocessing graph showing raw QC, trimming, trimmed QC and sample review](docs/screenshots/preprocessing/34-full-preprocessing-diagram.png)](docs/screenshots/preprocessing/34-full-preprocessing-diagram.png)
+
+[Enlarge the workflow graph](docs/screenshots/preprocessing/graph-detail.png)
+
+| Inspect observed sample outputs | Review a visual edit before applying |
 | --- | --- |
-| [![Expanded workflow and the selected sample](docs/screenshots/current/15-expanded-sample-evidence.png)](docs/screenshots/current/15-expanded-sample-evidence.png) | [![Reviewing a proposed change to the threshold](docs/screenshots/current/11-review-draft.png)](docs/screenshots/current/11-review-draft.png) |
+| [![Captured records for the selected accession](docs/screenshots/preprocessing/35-full-sample-evidence.png)](docs/screenshots/preprocessing/35-full-sample-evidence.png) | [![Reviewing the proposed change to the selected accession](docs/screenshots/preprocessing/13-review-draft.png)](docs/screenshots/preprocessing/13-review-draft.png) |
 
-Follow the supplied [accession-summary project](examples/accession-summary/README.md) to discuss a sample table, inspect a workflow, review a visual edit, and check the saved result.
+[![A real FastQC report produced by the saved workflow](docs/screenshots/preprocessing/32-fastqc-report.png)](docs/screenshots/preprocessing/32-fastqc-report.png)
+
+[Open the reproducible preprocessing example](examples/paired-read-preparation/README.md). The live recording follows the conversation, first draft, correction, diagram inspection, follow-up, visual edit, native run and actual output reports.
 
 ---
 

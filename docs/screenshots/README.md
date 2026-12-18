@@ -2,11 +2,63 @@
 
 [Usage guide](../USAGE.md) · [Video walkthrough](../demo/README.md) · [Example files](../../examples/accession-summary/README.md)
 
-Start with the current screenshots, captured in the running Studio on 18 December 2026 using a copy of the saved accession project. The complete historical session is included below for reference. Open any image for the full-size view. The example uses publicly available accession metadata from [GSE37211](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE37211).
+Start with the paired-end read preprocessing screenshots from the actual live session. The earlier accession example is preserved below for reference. Open any image for the full-size view. The example uses publicly available accession metadata from [GSE37211](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE37211).
 
 The first few historical images are cropped to remove other projects from the sidebar. The reopened PNGs are exported at half the original capture resolution to reduce the download size. They show the restored threshold of two, including a preview of a new unapplied change. The original session shows the edit, verification and undo. The historical screens precede the split workspace update.
 
-## Current Studio (reopened example)
+## Paired-end read preprocessing (current walkthrough)
+
+The new walkthrough uses the real Studio application, Qwen4, public paired-read subsets and native fastp and FastQC. All full screens below were captured during the live project session or subsequent inspection of its saved source and results. The two detail crops retain the original screenshot pixels.
+
+[![The completed preprocessing workflow with sample evidence](preprocessing/35-full-sample-evidence.png)](preprocessing/35-full-sample-evidence.png)
+
+[Watch the live recording](../demo/README.md) · [Open the example](../../examples/paired-read-preparation/README.md)
+
+| Screen | View |
+| --- | --- |
+| 1 | [Input sample table with both sequencing accessions](preprocessing/01-input.png) |
+| 2 | [Read-only discussion of paired-read identity](preprocessing/02-discussion.png) |
+| 3 | [Discussion of raw and post-trimming QC](preprocessing/02b-discussion-qc.png) |
+| 4 | [Saved code and workflow after the repair](preprocessing/03-generated-workflow.png) |
+| 5 | [Top-level workflow](preprocessing/04-workflow-overview.png) |
+| 6 | [Initial workflow view](preprocessing/05-expanded-workflow.png) |
+| 7 | [Split source and diagram views](preprocessing/07-code-and-graph.png) |
+| 8 | [Review output added through chat](preprocessing/08-chat-edit.png) |
+| 9 | [Workflow with review output](preprocessing/09-edited-workflow.png) |
+| 10 | [Question about changing the review parameter](preprocessing/11-discuss-change.png) |
+| 11 | [Editable project settings](preprocessing/12-inputs-and-settings.png) |
+| 12 | [Review of the suggested source change](preprocessing/13-review-draft.png) |
+| 13 | [Draft check result](preprocessing/14-draft-checked.png) |
+| 14 | [Applied diagram edit](preprocessing/15-applied.png) |
+| 15 | [Source after the visual parameter change](preprocessing/16-saved-source.png) |
+| 16 | [Native check after applying the edit](preprocessing/17-verification.png) |
+| 17 | [Restored parameter after undo](preprocessing/19-undo.png) |
+| 18 | [Restored source](preprocessing/20-restored-source.png) |
+| 19 | [Expanded final sample preprocessing](preprocessing/21-expanded-workflow.png) |
+| 20 | [Expanded graph with transformation steps](preprocessing/22-expanded-projections.png) |
+| 21 | [Selected trimming path](preprocessing/23-trimming-inspector.png) |
+| 22 | [Focused trimming selection](preprocessing/24-fit-step.png) |
+| 23 | [Diagram and source editor](preprocessing/25-source-navigation.png) |
+| 24 | [Captured records for ERR044595](preprocessing/26-sample-evidence.png) |
+| 25 | [Native Run workflow result](preprocessing/27-run-result.png) |
+| 26 | [Functional verification with named output observation](preprocessing/28-verification.png) |
+| 27 | [Captured records for ERR064912](preprocessing/29-other-sample.png) |
+| 28 | [Actual published fastp report](preprocessing/30-fastp-report.png) |
+| 29 | [Fastp filtering and adapter details](preprocessing/31-fastp-report-detail.png) |
+| 30 | [Actual trimmed-read FastQC report](preprocessing/32-fastqc-report.png) |
+| 31 | [FastQC report quality view](preprocessing/33-fastqc-quality.png) |
+| 32 | [Full-screen SAMPLE QC subworkflow](preprocessing/34-full-preprocessing-diagram.png) |
+| 33 | [Full-screen workflow with observed sample records](preprocessing/35-full-sample-evidence.png) |
+| 34 | [Review filter and its source connection](preprocessing/36-filter-inspector.png) |
+| 35 | [Second sample in the output evidence](preprocessing/37-full-other-sample.png) |
+| 36 | [Detail crop of the actual fastp summary](preprocessing/fastp-summary-detail.png) |
+| 37 | [Detail crop of the complete subworkflow](preprocessing/graph-detail.png) |
+
+## Earlier accession-table demonstration
+
+The remaining screenshots show the earlier metadata-grouping example. The current guide uses the paired-end preprocessing workflow.
+
+## Reopened accession example (historical)
 
 The latest development interface includes Split. The existing tab layout is available in both versions. The archived conversation and earlier named-output observations are displayed as recorded; we also repeated the visual parameter edit, undo and native verification on the copied project. No new model response was generated. The fresh native execution passed, with incomplete dependency and requirement coverage shown in Checks.
 

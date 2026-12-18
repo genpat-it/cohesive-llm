@@ -1,0 +1,50 @@
+{
+  "source_revision": "32853ba6db10b45dce00b3986b9be39f9aaab038",
+  "subset": "First 10000 unique shared read IDs, in R1 order, among the first 20000 records in each mate of the public nf-core/bacass 1M-read subsets.",
+  "runs": [
+    {
+      "run": "ERR044595",
+      "sample": "SAMEA1030157",
+      "study": "PRJEB2510",
+      "organism": "Staphylococcus aureus",
+      "instrument": "Illumina HiSeq 2000",
+      "pairs": 10000,
+      "urls": [
+        "https://raw.githubusercontent.com/nf-core/test-datasets/32853ba6db10b45dce00b3986b9be39f9aaab038/ERR044595_1M_1.fastq.gz",
+        "https://raw.githubusercontent.com/nf-core/test-datasets/32853ba6db10b45dce00b3986b9be39f9aaab038/ERR044595_1M_2.fastq.gz"
+      ],
+      "files": [
+        {
+          "name": "reads/ERR044595_R1.fastq.gz",
+          "sha256": "5ce45ddc7714c23aa048d916a3a7dcdb4fcf70e3cbd4e914f52044400af39c8f"
+        },
+        {
+          "name": "reads/ERR044595_R2.fastq.gz",
+          "sha256": "22e097fc273521ffa894bb914e7f288e60c14c5643b69c3d2dc97327d31c642f"
+        }
+      ]
+    },
+    {
+      "run": "ERR064912",
+      "sample": "SAMEA1029549",
+      "study": "PRJEB2489",
+      "organism": "Staphylococcus aureus",
+      "instrument": "Illumina HiSeq 2000",
+      "pairs": 10000,
+      "urls": [
+        "https://raw.githubusercontent.com/nf-core/test-datasets/32853ba6db10b45dce00b3986b9be39f9aaab038/ERR064912_1M_1.fastq.gz",
+        "https://raw.githubusercontent.com/nf-core/test-datasets/32853ba6db10b45dce00b3986b9be39f9aaab038/ERR064912_1M_2.fastq.gz"
+      ],
+      "files": [
+        {
+          "name": "reads/ERR064912_R1.fastq.gz",
+          "sha256": "eaf611148172b51d6613594fff57133af085e013abb88240d94f3f5efa23ca34"
+        },
+        {
+          "name": "reads/ERR064912_R2.fastq.gz",
+          "sha256": "0253ee7bab2d7e51d7a53ae92702d2ca1546c74170091a017c99cc0d099593a1"
+        }
+      ]
+    }
+  ]
+}

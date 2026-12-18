@@ -1,186 +1,134 @@
 # Using Workflow Studio
 
-[Back to setup](../README.md) · [All screenshots](screenshots/README.md) · [Video walkthrough](demo/README.md)
+[Back to setup](../README.md) · [Watch the live walkthrough](demo/README.md) · [Screenshot gallery](screenshots/README.md)
 
-This guide follows one project from a question about sequencing metadata to a working Nextflow report. We use 27 sequencing runs associated with 23 sample accessions from the published RNA-seq study [GSE37211](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE37211). Four samples have two associated runs each. The goal is to create one record per sample while retaining every run identifier.
+We follow two paired-end *Staphylococcus aureus* sequencing runs through quality control and trimming. The goal is to prepare each sample for subsequent assembly while preserving its accession and R1/R2 pairing. The [example directory](../examples/paired-read-preparation/README.md) contains public read subsets, a sample table and the saved workflow from the demonstration.
 
-[![Expanded workflow and the selected sample in Studio](screenshots/current/04-expanded-workflow.png)](screenshots/current/04-expanded-workflow.png)
+[![The expanded preprocessing work in Studio](screenshots/preprocessing/34-full-preprocessing-diagram.png)](screenshots/preprocessing/34-full-preprocessing-diagram.png)
 
-The main screenshots show current Studio screens captured by reopening the saved project. The conversation and sample observations come from the original session. Split view is shown from the current development build; on builds without Split, use the separate Workflow and Code tabs.
+## 1. Start the application
 
-## 1. Start Studio
-
-Follow the [installation instructions](../README.md#4-quickstart--local-setup) to start the API and frontend. Configure your model endpoint through the environment file before starting the worker.
+Follow the [setup instructions](../README.md#4-quickstart--local-setup). Connect a model that supports streaming tool calls through an OpenAI-compatible endpoint. The [Qwen4 setup](qwen4.md) describes our local GPU endpoint.
 
 | Installation | URL | Sign in |
 | --- | --- | --- |
 | Local demo | http://127.0.0.1:5173 | `admin` / `admin` |
 | Docker deployment | http://127.0.0.1:8088 | The account created during setup |
 
-The demo account is intended for the local demo. The [Qwen4 setup](qwen4.md) explains how we serve the model on our GPU. Other models can be connected through a compatible Chat Completions endpoint with streaming tool calls.
-
-[![The Studio sign-in page](screenshots/current/01-sign-in.png)](screenshots/current/01-sign-in.png)
+Use a local demo account only for the loopback installation.
 
 ## 2. Open or import a project
 
-Use **New project** in the project sidebar and give the project a name. Inside the project, use **Import project** to open a ZIP containing Nextflow source and inputs. Import also accepts HTTPS Git repositories from configured hosts. Open a file in **Code** to inspect its contents. Use **Export project** to download the project files.
+Use **New project** and give the project a name. Select **Import project** to import a ZIP of workflow source and input files. You can also import from an allowed HTTPS Git repository. The file tree in **Code** shows the project contents.
 
-For this walkthrough, [the example directory](../examples/accession-summary/README.md) contains the original accession table and saved workflow. From the repository root, create either an input-only ZIP for building the workflow through chat or a ZIP with the saved source for trying the editor directly.
+For the read preparation demonstration, download or open the [example files](../examples/paired-read-preparation/README.md). From the repository root, create either an input-only ZIP to start from chat or a ZIP with the saved workflow to try the editor directly.
 
 ```sh
-zip -j accessions-input.zip examples/accession-summary/accessions.csv
-zip -j accessions-workflow.zip examples/accession-summary/main.nf examples/accession-summary/accessions.csv
+cd examples/paired-read-preparation
+zip -r paired-reads-input.zip samples.csv read_sources.json reads
+zip -r paired-reads-workflow.zip main.nf samples.csv read_sources.json reads
 ```
 
-Import the first ZIP to follow Sections 3 and 4. If the project already contains files, the import control is beside the file list in Code. Import the second to begin at Section 5 without asking the model to generate the code.
+The example has 10,000 paired reads from each of ERR044595 and ERR064912, selected from the published [nf-core/bacass test inputs](https://github.com/nf-core/test-datasets/tree/32853ba6db10b45dce00b3986b9be39f9aaab038). The actual read IDs were matched before creating the subsets. The accession metadata and checksums are listed in read_sources.json.
 
-[![The input table in the editor and an empty workflow](screenshots/current/02-discussion-table.png)](screenshots/current/02-discussion-table.png)
+[![The two sample pairs in the saved input table](screenshots/preprocessing/01-input.png)](screenshots/preprocessing/01-input.png)
 
 ## 3. Discuss the analysis
 
-Select **Auto** in the message composer. Studio chooses the discussion or workflow tools for the current request. You can also select a mode directly.
+Choose **Auto** to ask questions and request changes in one conversation.
 
-| Mode | When to use it |
+| Mode | Purpose |
 | --- | --- |
-| **Auto** | Work through questions and implementation requests in one conversation. |
-| **Discuss (read only)** | Ask what the data mean, what a component does, or what a change would do while keeping the files read-only. |
-| **Workflow assistant** | Ask it to create or edit a workflow or carry out workflow tasks. |
-| **Draft workflow first** | Start a new workflow using the prepared-draft workflow profile. |
+| **Auto** | Choose discussion or workflow tools for the current request. |
+| **Discuss (read only)** | Explain the data, source, component requirements or the effect of a proposed change. |
+| **Workflow assistant** | Create or edit the workflow and check its saved revisions. |
+| **Draft workflow first** | Start a new workflow under the prepared-draft profile. |
 | **Legacy assistant** | Use the earlier assistant profile. |
 
-Start with a question such as:
+In the recorded session, we asked the assistant to read the local sample table and explain why the two mates must stay together. We then asked why FastQC before and after trimming would be useful.
 
-> Why are there more sequencing runs than samples in accessions.csv? Can you explain which samples have more than one run?
+[![The assistant discusses quality control and trimming before writing the workflow](screenshots/preprocessing/02b-discussion-qc.png)](screenshots/preprocessing/02b-discussion-qc.png)
 
-Then discuss how to organize the report. Ask for clarification if there is any uncertainty about the sample and run identifiers.
+## 4. Ask the assistant to build the workflow
 
-[![Discussion about the table and sample grouping](screenshots/current/02-discussion-table.png)](screenshots/current/02-discussion-table.png)
+Continue in the same project and ask for an implementation, for example:
 
-## 4. Ask Studio to build the workflow
+> Build a workflow from samples.csv. Run FastQC on the raw paired reads, trim with fastp, then run FastQC on the trimmed pair. Preserve the sample IDs and both mates, keep the reports, and run it using the local project tools.
 
-Continue in the same project and conversation. For example:
+Select **Project tools** in the assistant's check setting and ensure the real tools are available. The demonstration uses fastp 0.23.1 and FastQC 0.12.1, with Nextflow 26.04.6 and the legacy DSL2 parser.
 
-> Create a Nextflow workflow using accessions.csv. Produce a report with one row per sample, its run count and all associated run IDs.
+The assistant saves the source and can check the first draft. The recorded turn initially encountered execution failures and then revised the workflow. Open **Code** to see saved source, **Changes** to see changes, and **Workflow** to see the diagram. On wide screens, the **Split** view in the latest development interface displays chat, code and diagram together.
 
-You can watch the assistant's activity and the files saved in the project. Open **Agent activity** to inspect model, tool and execution events. Open **Code** to read the current source and **Changes** to see edits. **Workflow** displays the connections extracted from the saved Nextflow source. During a coding turn, the assistant can check the saved revision and use an actionable finding to attempt a repair.
+[![The saved code and workflow generated from the request](screenshots/preprocessing/03-generated-workflow.png)](screenshots/preprocessing/03-generated-workflow.png)
 
-[![Saved workflow and chat](screenshots/current/13-build-request-code.png)](screenshots/current/13-build-request-code.png)
+## 5. Inspect the graph and its connection to the source
 
-To ask for a new output, continue the conversation:
+Open **Workflow** and use **Overview** or **Diagram**. Expand the SAMPLE QC subworkflow to see the raw-read QC, trimming and post-trimming QC steps. Choose a step to inspect its input, output and setting. Select a connection to follow the data from its producer to its consumer.
 
-> Keep the complete report and add a separate report for samples with at least two associated runs.
+[![Expanded quality control and trimming workflow](screenshots/preprocessing/34-full-preprocessing-diagram.png)](screenshots/preprocessing/34-full-preprocessing-diagram.png)
 
-The archived workflow has a full-report branch and a review-list branch. A draft can be saved even if the assistant stops before completing its turn. Inspect the saved code and check results to see what is available.
+Use **Expand workspace** and select SAMPLE_QC from the subworkflow selector to inspect the full graph. Use **Open source** when an operation has a source location. In Split view, selecting a step can show its source alongside the graph. Use **Locate** when a cursor position in the saved code can be associated with a diagram step.
 
-## 5. Inspect the workflow
+[![The selected Fastp operation and corresponding code](screenshots/preprocessing/25-source-navigation.png)](screenshots/preprocessing/25-source-navigation.png)
 
-Open **Workflow** and use **Overview** for the analysis summary or **Diagram** for the connected steps. Select a step to examine its inputs, outputs, operation and settings. Expand a subworkflow to see its internal operations. Select a connection to find the producer, consumer and source declaration.
+When captured output records are available, enter a run accession in the sample search box and select **Evidence**. The screenshot below shows the actual records captured on ERR044595. The earlier or unqualified label means the observation cannot establish every current execution dependency.
 
-In the accession example, follow the path from the CSV file to `SAMPLE_SUMMARY`. The workflow reads the CSV, constructs sample–run records, groups on the sample identifier, adds the run count and branches through a filter into the review report.
+[![The sample accession and recorded Fastp and FastQC outputs](screenshots/preprocessing/35-full-sample-evidence.png)](screenshots/preprocessing/35-full-sample-evidence.png)
 
-[![The expanded sample summary and both report branches](screenshots/current/04-expanded-workflow.png)](screenshots/current/04-expanded-workflow.png)
+## 6. Ask for a follow-up change
 
-On a wide display, builds with **Split** can show chat, code and the workflow side by side. Drag the pane dividers to change their widths. Select a step to locate its source, or place the cursor on a saved source expression such as `groupTuple` and use **Locate** to highlight the corresponding step. Save code edits before locating a step or verifying the workflow.
+We asked the assistant to keep both samples in the pipeline and add a separate review stream containing the selected sample's trimmed FastQC records. The saved source exposes `params.review_sample`, initially ERR044595.
 
-[![Locating the grouping operation from the saved code](screenshots/current/14-code-to-diagram.png)](screenshots/current/14-code-to-diagram.png)
+[![The workflow following a chat request to add a selected-sample review](screenshots/preprocessing/08-chat-edit.png)](screenshots/preprocessing/08-chat-edit.png)
 
-Select the grouping operator to see the key used to group the rows. **Open source** or **Open source definition**, when offered, takes you to the corresponding code.
+Ask a read-only follow-up if you want to understand the consequence before modifying the saved source.
 
-[![The grouping operation and its source declaration](screenshots/current/05-grouping-operator.png)](screenshots/current/05-grouping-operator.png)
+> If I change review_sample to ERR064912, will the other sample still go through FastQC and fastp?
 
-Click an arrow to inspect the data connection.
+[![The assistant explains the effect of the current review rule](screenshots/preprocessing/11-discuss-change.png)](screenshots/preprocessing/11-discuss-change.png)
 
-[![The connection between the records and the grouping operation](screenshots/current/07-connection.png)](screenshots/current/07-connection.png)
+## 7. Make a change through the diagram
 
-Use **Evidence** and the sample or filename search when recorded output observations are available. For example, search for `SRS308873`. Its two run identifiers are `SRR479060` and `SRR479061`. Both appear in the complete records and in the review records at the original threshold of two. The reopened view labels these earlier observations.
+Open **Edit draft**, then open **Inputs**. Change the review_sample value from ERR044595 to ERR064912. Select **Review** to see the saved and proposed source. A supported modification can be checked in a temporary project copy and applied to the saved workflow. Choose **Functional check** when you want the draft check to use the real installed tools.
 
-[![The selected sample and the recorded values in the expanded filter](screenshots/current/15-expanded-sample-evidence.png)](screenshots/current/15-expanded-sample-evidence.png)
+[![Reviewing the one-line sample selection change in the visual editor](screenshots/preprocessing/13-review-draft.png)](screenshots/preprocessing/13-review-draft.png)
 
-Recorded values depend on the inputs, settings and revision that were checked. The diagram can still show the saved program when execution evidence is missing. Use the source and check findings to distinguish a connection in the code from data actually observed during a run.
+Open Code to inspect the resulting source. Select **Undo** to restore the previous parameter when the saved source permits it.
 
-## 6. Edit the workflow visually
+## 8. Run and verify
 
-The original review filter keeps samples with at least two associated runs. You can ask what would happen if the minimum were one before changing anything.
+Open **Checks**. Choose the supported Nextflow version and workflow compatibility for your project.
 
-> What would happen if I changed the minimum number of runs from two to one? Would the complete report change?
-
-Use **Discuss (read only)** if you want to make the read-only restriction explicit.
-
-To apply the change yourself:
-
-1. Open **Workflow** and select **Edit draft**.
-2. Open **Inputs** and find the `min_run_count` setting. Change its value from `2` to `1`.
-3. Review the proposed change. Compare **Saved source** and **Proposed source** in **Review draft**.
-4. Use **Check draft** to check the proposed workflow in a temporary project copy.
-5. Apply the draft when the interface allows it.
-6. Open **Code** to see the changed parameter. Check the saved workflow again before relying on its results.
-
-[![Changing a setting and reviewing the proposed source](screenshots/current/11-review-draft.png)](screenshots/current/11-review-draft.png)
-
-The screenshot below shows the saved source after applying the edit in the reopened project.
-
-[![The applied source change](screenshots/current/17-applied-source.png)](screenshots/current/17-applied-source.png)
-
-Some operations and expressions cannot be edited safely through the diagram. Use the code editor or ask the assistant to make those changes. After saving a direct code edit, reopen the workflow view to inspect its updated structure.
-
-## 7. Run and verify
-
-Select the workflow entry file in **Workflow**, then open **Checks**. In the runtime settings, choose the Nextflow version and workflow compatibility appropriate to your project. For the accession example, select **26.04.6 · workflow study** and **Legacy DSL2 libraries**.
-
-| Action | What happens |
+| Action | Purpose |
 | --- | --- |
-| **Syntax** | Parses and analyses the source. |
-| **Preview** | Constructs a workflow graph through Nextflow. |
-| **Stub run** | Runs using source-owned Nextflow test stubs. |
-| **Run workflow** | Executes the saved workflow with its project inputs and shows execution status and logs. |
-| **Verify current workflow** | Checks the saved workflow. A fresh verification uses a temporary copy and can observe named outputs for supported requirements. |
-| **Check draft** | Checks a proposed visual edit before it becomes the saved source. |
+| **Syntax** | Parse and analyse the saved source. |
+| **Preview** | Construct a workflow graph through Nextflow. |
+| **Stub run** | Run using source-owned Nextflow test stubs where available. |
+| **Run workflow** | Execute the project with its supplied inputs. |
+| **Verify current workflow** | Check execution and supported output requirements on the saved revision. |
+| **Check draft** | Check a proposed visual edit before applying it. |
 
-Use **Project tools** when the actual workflow dependencies are available. **Source stubs** substitute selected tool behavior for checking and should be interpreted accordingly. A workflow can execute successfully while its delivered records are incorrect. Open **Execution output** for the saved logs. Use **Run again** in the verification section to request a fresh check. Read the output findings as well as native execution status. Requirements for which there is insufficient evidence remain unverified.
+Set verification to **Project tools** for the real preprocessing workflow. Read the execution status as well as output findings. If there is insufficient evidence to certify a requirement or reuse a previous receipt, Studio marks that limitation.
 
-[![Execution and output verification in the Checks view](screenshots/current/22-verify-controls.png)](screenshots/current/22-verify-controls.png)
+[![Execution and verification status after the visual change](screenshots/preprocessing/17-verification.png)](screenshots/preprocessing/17-verification.png)
 
-In this project the saved source writes `accession_summary.tsv` and `multi_run_samples.tsv` in the corresponding Nextflow task directories. The named records can be inspected through Studio when observations have been captured.
+The recording includes an additional output audit. The first native pass generated the files, but the publication rules copied the fastp reports and trimmed files to both directories. The assistant then corrected the destination patterns. A subsequent **Run workflow** produced the correctly separated files. We requested a named-output observation through Studio’s verification API to inspect actual sample records. That check recorded the outputs while leaving complete requirement coverage unverified.
 
-The archived session gave the following report counts. In the reopened project we also applied and undid the parameter edit and ran a fresh native verification on the restored source. Native execution passed, while complete requirement coverage remained unverified. The reopened interface marks the receipt as stale because dependency coverage could not be established. The complete sample–run associations were independently compared with the input table. Studio's checks retained unverified items.
+## 9. Inspect the results
 
-| Observed result | Minimum 2 | Minimum 1 | After undo |
-| --- | ---: | ---: | ---: |
-| Samples in complete report | 23 | 23 | 23 |
-| Runs in complete report | 27 | 27 | 27 |
-| Samples in review list | 4 | 23 | 4 |
-| Runs in review list | 8 | 27 | 8 |
-| Two-run sample SRS308873 | Included | Included | Included |
-| Single-run sample SRS308865 | Excluded | Included | Excluded |
+The independently executed workflow and the direct fastp controls agreed on the retained paired reads.
 
-Original session:
+| Sequencing run | Input pairs | Retained pairs | Q30 before | Q30 after | FastQC HTML reports |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ERR044595 | 10,000 | 9,763 | 95.73% | 96.58% | 4 |
+| ERR064912 | 10,000 | 9,786 | 96.81% | 96.95% | 4 |
 
-[![A single-run sample enters the review list after lowering the threshold](screenshots/session/09-one-run.jpg)](screenshots/session/09-one-run.jpg)
+The changed review parameter selects a different report stream while the trimming and QC steps still process both samples. A native execution can succeed while the controller leaves requirements unverified. The independent file check confirmed the read pairing, processed sequence content and report publication. A separate instrumented execution of the visual-edit revision observed ERR064912 in the review output while preserving both samples’ trimmed reads.
 
-The manual verification action reports findings in Checks. If you ask for a repair during chat, the workflow assistant can edit the source and recheck it.
+[![Actual FastQC per-base quality report produced by the workflow](screenshots/preprocessing/32-fastqc-report.png)](screenshots/preprocessing/32-fastqc-report.png)
 
-[![Latest verification result with the limits of the recorded execution](screenshots/current/21-fresh-verification.png)](screenshots/current/21-fresh-verification.png)
+See [observed results](../examples/paired-read-preparation/observed_results.json) for the actual read counts, Q30 proportions and preservation checks. The [exact conversation requests](../examples/paired-read-preparation/requests.md) allow you to reproduce the workflow from the input-only project.
 
-## 8. Undo and inspect again
+The full saved workflow, actual screenshots and a live recording are available in the [example](../examples/paired-read-preparation/README.md), [gallery](screenshots/README.md) and [video page](demo/README.md).
 
-Use **Undo** in the visual editor to restore the previous source when the saved revision still permits that undo. Verify the restored project and reopen the sample evidence. The review list returns to four samples, while the complete report retains 23 samples and all 27 runs.
-
-[![The restored filter and sample evidence](screenshots/current/20-undo.png)](screenshots/current/20-undo.png)
-
-## 9. Working with other Nextflow projects
-
-The same workspace can open a lab workflow or a project from another repository. Set the project inputs and runtime dependencies before running it. The optional IZS library supplies reusable source for component inspection and reuse.
-
-| I want to… | Where to go |
-| --- | --- |
-| Ask about a module or analysis | Discuss |
-| Create or change workflow source | Auto or Workflow assistant |
-| Follow data across a branch | Workflow, then select an arrow or expand a component |
-| Look up a setting or its exact source | Inspect or Inputs, then open source |
-| Change a supported setting | Edit draft, review, check, apply |
-| Inspect a sample's observed output | Evidence, then search for the identifier |
-| Read execution logs or verify a revision | Checks |
-| See file changes | Changes or Code |
-| Save the project files outside Studio | Export project |
-
-For a different model or deployment, see the [README](../README.md) and [model setup](qwen4.md). The [complete screenshot archive](screenshots/README.md) includes the original session and later reopened views of the same project.
+The [earlier accession-table example](USAGE-accession-summary.md) remains available for trying metadata grouping and a numeric threshold edit.

@@ -1,0 +1,41 @@
+{
+  "scope": "Independent check of files published by the corrected saved source in the actual Studio Run workflow action. The direct fastp controls use the same input pairs and options. Earlier review selection was checked in a separate instrumented copy of the visual-edit revision.",
+  "saved_source_sha256": "ff2151aa48c6384612549f409e3eb4f668fe4bb3fa6c7d9a060607a397e5f4ff",
+  "results": [
+    {
+      "accession": "ERR044595",
+      "input_pairs": 10000,
+      "retained_pairs": 9763,
+      "paired_ids_match": true,
+      "exact_decompressed_match_to_direct_fastp": true,
+      "raw_fastqc_html": 2,
+      "trimmed_fastqc_html": 2,
+      "q30_before_pct": 95.73,
+      "q30_after_pct": 96.58,
+      "publication_verified": true
+    },
+    {
+      "accession": "ERR064912",
+      "input_pairs": 10000,
+      "retained_pairs": 9786,
+      "paired_ids_match": true,
+      "exact_decompressed_match_to_direct_fastp": true,
+      "raw_fastqc_html": 2,
+      "trimmed_fastqc_html": 2,
+      "q30_before_pct": 96.81,
+      "q30_after_pct": 96.95,
+      "publication_verified": true
+    }
+  ],
+  "review_before": [
+    "ERR044595"
+  ],
+  "review_after": [
+    "ERR064912"
+  ],
+  "trimmed_pairs_after": [
+    "ERR044595",
+    "ERR064912"
+  ],
+  "review_edit_preserved_trimmed_bytes": true
+}
