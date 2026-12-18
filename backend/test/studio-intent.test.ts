@@ -104,3 +104,55 @@ test('questions, quoted commands, restrictions and hypothetical actions stay rea
   ]) assert.equal(routeScientistMessage(text, ['Create a workflow.']).mode, 'discussion', text);
   assert.equal(routeScientistMessage('Okay, implement it.').mode, 'discussion');
 });
+
+test('Auto recognizes additional component and setting requests without forcing a root workflow', () => {
+  for (const text of [
+    'Import the parsing step from our shared library.',
+    'Please reuse these two checks in our module.',
+    'Include the helper in our workflow.',
+  ]) {
+    const route = routeScientistMessage(text);
+    assert.equal(route.mode, 'coding', text);
+    assert.equal(route.entry, undefined, text);
+  }
+  for (const text of ['Expose the threshold as a parameter.', 'Make the batch size configurable.']) {
+    assert.equal(routeScientistMessage(text).entry, 'preserve', text);
+  }
+  // An explicit root instruction still takes precedence.
+  assert.equal(routeScientistMessage('Reuse these steps in the pipeline. Create main.nf.').entry, 'create');
+});
+
+test('Auto leaves quoted, conditional, explanatory and ambiguous requests in discussion', () => {
+  for (const text of [
+    'What if I make the batch size configurable?',
+    'Can you make sense of the report settings?',
+    'Could you include the steps in the workflow in your answer?',
+    'How do I import a step into this module?',
+    'Would you import this component into the project if I asked?',
+    'Import error in a workflow module.',
+    'Import problem in main.nf',
+    'Import failures in my project modules.',
+    'Please include the relevant lines of main.nf in your response.',
+    'Could you make a table of the input settings?',
+    'Could you make a comparison of the output options?',
+    'Could you import these two steps from our library? Explain first.',
+    'Please make the batch size configurable. Wait until I confirm.',
+    'Import the checks into the new workflow. Do not make any alterations.',
+    'Import a module?',
+    'Import the helper into the workflow. No file modifications.',
+    'Please import that check into the pipeline but do not change anything.',
+    'Do not import that helper. Use the existing workflow.',
+    'I read “Import the step into the workflow.” What does that mean?',
+    'Could you make the filter adjustable? Only explain for now.',
+    'Please make it a setting.',
+    'Reuse these components in the pipeline. Wait for my approval.',
+  ]) assert.equal(routeScientistMessage(text, ['Create a workflow.']).mode, 'discussion', text);
+});
+
+test('restrictions on the solution do not cancel explicit creation', () => {
+  for (const text of [
+    'Create a workflow without importing any external modules.',
+    'Build a new workflow. Do not reuse the existing module.',
+    'Create a workflow without including sample IDs in the report.',
+  ]) assert.equal(routeScientistMessage(text).entry, 'create', text);
+});

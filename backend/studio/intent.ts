@@ -1,3 +1,6 @@
+import {actionFeatures} from './auto-features.ts';
+import {decideAction} from './auto-decision.ts';
+
 export type ScientistRoute = { mode: 'discussion' | 'coding'; reason: string; entry?: 'create' | 'preserve' };
 
 // Keep filenames as possible objects of a request. Instructions in source,
@@ -35,6 +38,26 @@ function entryIntent(action: string, subject: string, request: string): Scientis
   return 'preserve';
 }
 
+// Extra guards apply only to new fallback decisions. For instance,
+// "Create a workflow without imports" still requests a new workflow.
+const deferred = /\b(?:unless|maybe|suppose|what if|no (?:new |file |source |project )?(?:imports?|modifications?|alterations?)|tell me|for discussion|do nothing|wait (?:until|for)|(?:explain|ask(?: me)?|discuss|review) first|before (?:you |we )?import|(?:don't|do not|never|avoid|without)\b[^.!?\n]{0,40}\b(?:make|alter\w*|import\w*|reus\w*|includ\w*))\b/;
+const commentary = /\b(?:answer|reply|response|context|notes?|instructions?|suggestions?|details?|summary|tell|explain|show|discuss|teach|possible|generally|support|capable|understand|sense of|errors?|failures?|problems?|failed|fails|syntax|feasible|theory|hypothetical|illustrat\w*|excerpt|comparison|table of|list of)\b/;
+
+// The local model cannot request creation of a new root workflow.
+function secondaryIntent(action: string): ScientistRoute | undefined {
+  if (!/^(?:import|reuse|include|make|expose|turn) /.test(action) || commentary.test(action)) return;
+  if (/^(?:import|reuse|include) (?:of|from|into|in|is|was|the idea|information)\b/.test(action)) return;
+  const features = actionFeatures(action);
+  switch (decideAction(features)) {
+    case 'component':
+      if (!features.componentVerb) return;
+      return {mode: 'coding', reason: 'Local decision tree: reuse a project component'};
+    case 'setting':
+      if (!features.settingVerb) return;
+      return {mode: 'coding', entry: 'preserve', reason: 'Local decision tree: make a workflow setting editable'};
+  }
+}
+
 /** Route the latest scientist message only. History can resolve a pronoun,
  * but an earlier coding request never authorizes action on a later question. */
 export function routeScientistMessage(text: string, previousUserTurns: readonly string[] = []): ScientistRoute {
@@ -44,16 +67,19 @@ export function routeScientistMessage(text: string, previousUserTurns: readonly 
   if (restriction.test(request) || negatedAction.test(request)) {
     return {mode: 'discussion', reason: 'Read-only guidance requested'};
   }
+  const allowFallback = !deferred.test(request);
+  let fallback: ScientistRoute | undefined;
   for (const sentence of request.split(/(?:[.!?;]\s+|\n+)/)) {
     let action = sentence.trim();
     while (lead.test(action)) action = action.replace(lead, '');
-    if (!creation.test(action) && !edit.test(action) && !execute.test(action)) continue;
     if (/\b(?:if|would|hypothetically|how to|explanation|example|summary of|outline|diagram|documentation|email|description|overview|recap|whether)\b/.test(action)) continue;
     if (/\bplan\b/.test(action) && !/^(?:implement|apply)\b/.test(action)) continue;
     const target = action.replace(/^\S+\s*/, '');
     if (/^(?:(?:me|us) )?through\b|^(?:me|us) (?:on|about|through)\b|^(?:sure|why|how|what|when|which|your answer|your response|my understanding|time|times|duration|status|history|log|logs)\b/.test(target)
       || /^(?:(?:my|this|the) )?(?:(?:stated|analysis|output) )?(?:preference|priority|goal|study name)\b/.test(target)
       || action.startsWith('verify that ')) continue;
+    if (allowFallback) fallback ??= secondaryIntent(action);
+    if (!creation.test(action) && !edit.test(action) && !execute.test(action)) continue;
     if (workflow.test(target) || (edit.test(action) && editable.test(target))
       || (execute.test(action) && /\b(?:tests?|stubs?|checks?)\b/.test(target))) {
       return {mode: 'coding', entry: entryIntent(action,target,request), reason: execute.test(action) ? 'Workflow execution requested' : 'Workflow creation or change requested'};
@@ -63,5 +89,5 @@ export function routeScientistMessage(text: string, previousUserTurns: readonly 
       if (subject) return {mode: 'coding', entry: entryIntent(action,subject,request), reason: 'Explicit action on the workflow under discussion'};
     }
   }
-  return {mode: 'discussion', reason: 'No explicit workflow action requested'};
+  return fallback ?? {mode: 'discussion', reason: 'No explicit workflow action requested'};
 }

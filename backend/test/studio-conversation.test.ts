@@ -116,6 +116,28 @@ test('one Studio conversation routes ten scientist turns through the authenticat
     assert.equal(actual.payload, undefined);
   }
 
+  // These follow-ups belong to an existing project. Check actual dispatch,
+  // including whether the worker must retain the existing root workflow.
+  for (const [text, expected, keepEntry] of [
+    ["Can you make the run in the separate report a setting I can change? Start with ERR044595 and call the file selected_run.tsv. Keep the full report as it is.", 'coding', true],
+    ["We already have FastQC for raw reads and for trimmed reads in our steps folder. Could you import those two checks in a new workflow under modules, and keep the missing-sample report?", 'coding', false],
+    ["We maintain both checks in steps. Please import fastqc directly from each of those two files, one as RawQC and the other as TrimmedQC. I don't want a third copy to maintain.", 'coding', false],
+    ["What would happen if I imported both steps into the workflow?", 'discussion', false],
+    ["Could you import these checks into my module? Do not edit the project or run anything.", 'discussion', false],
+  ] as const) {
+    const job = await send({text, controllerMode: 'auto'});
+    assert.equal(job.route, expected, text);
+    const {options} = launches.at(-1)!;
+    if (expected === 'discussion') {
+      assert.equal(options.taskMode, 'discussion');
+      assert.equal(options.liveUpdates, undefined);
+    } else {
+      assert.equal(options.controllerMode, 'staged');
+      assert.equal(options.requireWorkflowEntry, keepEntry, text);
+      assert.match(job.reason, /decision tree/i);
+    }
+  }
+
   // Explicit choices override automatic inference, including older clients.
   await send({controllerMode: 'discussion', text: 'Build a workflow.'});
   assert.equal(launches.at(-1)?.options.taskMode, 'discussion');
