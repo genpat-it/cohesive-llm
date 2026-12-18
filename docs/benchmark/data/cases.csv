@@ -1,0 +1,314 @@
+case,task,requirement,turns,run1,all_variants,with_perturbation_1,active_s_1,run2,with_perturbation_2,active_s_2
+IZS_OP_CONCAT_THREE_ORDERED_STAGE_STREAMS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,170.923,PASS,PASS,132.564
+IZS_OP_MERGE_LOCKSTEP_MANIFEST,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,862.51,PASS,PASS,98.894
+IZS_OP_FLATMAP_TWO_REVIEW_COPIES,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,158.944,PASS,PASS,88.641
+IZS_OP_CHAIN_map_filter,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,424.764,PASS,PASS,143.874
+IZS_OP_CHAIN_join_map,Workflow creation,Match or group records by key,1,PASS,True,PASS,120.214,PASS,PASS,126.107
+IZS_OP_CHAIN_branch_map,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,244.154,PASS,PASS,271.342
+IZS_OP_CHAIN_multiMap_mix,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,109.45,PASS,PASS,60.164
+IZS_OP_CHAIN_groupTuple_map,Workflow creation,Match or group records by key,1,PASS,True,PASS,255.979,PASS,PASS,671.915
+IZS_OP_MOD_FILTER_DATASET,Workflow modification,"Selection, routing, or membership",2,PASS,True,PASS,279.799,PASS,PASS,388.32
+IZS_OP_MOD_BRANCH_OUTPUT,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,136.97,PASS,PASS,283.975
+IZS_OP_MOD_MULTIMAP_UNPAIRED,Workflow modification,"File ownership, mates, or producer scope",2,PASS,True,PASS,490.784,PASS,PASS,478.655
+IZS_OP_MOD_GROUPTUPLE_SPECIMEN,Workflow modification,Match or group records by key,2,PASS,True,PASS,362.624,FAIL,FAIL,
+IZS_OP_CROSS_READ_HISTORY,Workflow creation,Match or group records by key,1,PASS,True,PASS,345.826,PASS,PASS,253.445
+IZS_OP_COMBINE_DELIVERY_LABEL,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,166.65,PASS,PASS,61.561
+IZS_OP_FIRST_ORDERED_DATASET,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,608.953,PASS,PASS,912.028
+IZS_OP_LAST_ORDERED_DATASET,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,149.425,PASS,PASS,90.745
+IZS_OP_UNTIL_DATASET_BOUNDARY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,215.017,PASS,PASS,294.156
+IZS_OP_MAP_NAMED_DELIVERY,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,304.197,PASS,PASS,115.158
+IZS_OP_FLATMAP_FILE_PROVENANCE,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,271.684,PASS,PASS,503.396
+IZS_OP_BUFFER_DELIVERY_BATCHES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,122.359,PASS,PASS,186.837
+IZS_OP_COLLATE_REVIEW_WINDOWS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,108.498,PASS,PASS,192.042
+IZS_OP_MIX_READ_AUDIT,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,157.469,PASS,PASS,992.882
+IZS_OP_SPLITCSV_BATCH_BINDING,Workflow creation,Match or group records by key,1,PASS,True,PASS,216.489,PASS,PASS,148.892
+IZS_OP_SPLITFASTA_REFERENCE_INVENTORY,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,117.115,PASS,PASS,93.857
+IZS_OP_SPLITFASTQ_TRIMMED_RECORDS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,408.225,PASS,PASS,246.081
+IZS_OP_TRANSPOSE_FILE_ROWS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,196.86,PASS,PASS,274.267
+IZS_OP_PHASE_METHOD_PAIRS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,365.951,FAIL,FAIL,117.8
+IZS_OP_PHASE_ORIGINAL_HISTORY,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,85.784,PASS,PASS,167.851
+IZS_OP_CROSS_METHOD_HISTORY,Workflow creation,Match or group records by key,1,PASS,True,PASS,221.207,PASS,PASS,616.414
+IZS_OP_COMBINE_NORMALISATION_LABEL,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,131.502,PASS,PASS,602.129
+IZS_OP_JOIN_STRICT_METHODS,Workflow creation,Match or group records by key,1,PASS,True,PASS,342.255,PASS,PASS,193.819
+IZS_OP_BRANCH_NORMALISATION_RECEIPTS,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,174.698,PASS,PASS,156.898
+IZS_OP_MULTIMAP_TRIMMOMATIC_DELIVERY,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,254.532,PASS,PASS,95.275
+IZS_OP_GROUPTUPLE_METHOD_FILES,Workflow creation,Match or group records by key,1,PASS,True,UNRESOLVED,143.414,PASS,UNRESOLVED,514.207
+IZS_OP_COLLECT_TRIMMOMATIC_BATCH,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,127.725,PASS,PASS,54.344
+IZS_OP_FLATMAP_NORMALISATION_INPUTS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,277.056,PASS,PASS,343.654
+IZS_OP_UNIQUE_TRIMMOMATIC_INPUTS,Workflow creation,Match or group records by key,1,PASS,True,PASS,157.846,PASS,PASS,187.521
+IZS_OP_FILTER_TRIMMOMATIC_SCOPE,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,166.239,PASS,PASS,329.998
+IZS_OP_MOD_JOIN_PARTIAL,Workflow modification,Match or group records by key,2,PASS,True,PASS,300.949,PASS,PASS,374.593
+IZS_OP_MOD_CROSS_PROVENANCE,Workflow modification,Tuple shape or projected views,2,PASS,True,PASS,432.605,PASS,PASS,959.227
+IZS_OP_MOD_COMBINE_LABEL,Workflow modification,Tuple shape or projected views,2,PASS,True,PASS,250.345,PASS,PASS,146.266
+IZS_OP_MOD_MERGE_NAMED_FILES,Workflow modification,Tuple shape or projected views,2,PASS,True,PASS,179.944,PASS,PASS,154.161
+IZS_OP_MOD_FIRST_MATCH,Workflow modification,"Selection, routing, or membership",2,PASS,True,PASS,286.203,PASS,PASS,531.744
+IZS_OP_MOD_LAST_ORDER,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,420.287,PASS,PASS,197.307
+IZS_OP_MOD_UNTIL_INCLUSIVE,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,415.698,FAIL,FAIL,
+IZS_OP_MOD_FLATMAP_NAMED_INPUTS,Workflow modification,Tuple shape or projected views,2,PASS,True,PASS,281.479,PASS,PASS,240.347
+IZS_OP_MOD_BUFFER_SIZE,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,372.825,PASS,PASS,255.288
+IZS_OP_MOD_COLLATE_STRIDE,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,341.174,BLOCKED,UNRESOLVED,
+IZS_OP_MOD_PHASE_REPLACE_TRIMMER,Workflow modification,Component wiring or workflow interface,2,PASS,True,UNRESOLVED,278.044,PASS,UNRESOLVED,219.003
+IZS_OP_MOD_SPLITCSV_TSV_SOURCE,Workflow modification,Parse records or serialize an artifact,2,PASS,True,UNRESOLVED,153.938,PASS,UNRESOLVED,369.13
+IZS_OP_CHAIN_CROSS_PROVENANCE,Workflow creation,Match or group records by key,1,PASS,True,PASS,305.269,PASS,UNRESOLVED,280.615
+IZS_OP_CHAIN_COMBINE_SPECIMEN,Workflow creation,Match or group records by key,1,PASS,True,PASS,215.448,PASS,PASS,198.682
+IZS_OP_CHAIN_MAP_FILE_RECEIPTS,Workflow creation,"File ownership, mates, or producer scope",1,FAIL,True,FAIL,37.451,FAIL,FAIL,64.692
+IZS_OP_CHAIN_UNIQUE_INPUT_BATCH,Workflow creation,Match or group records by key,1,BLOCKED,True,UNRESOLVED,116.519,BLOCKED,UNRESOLVED,176.703
+IZS_OP_CHAIN_BUFFER_FILE_RECEIPTS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,92.48,PASS,PASS,65.523
+IZS_OP_CHAIN_SPLITCSV_SELECTED_BATCH,Workflow creation,Match or group records by key,1,PASS,True,PASS,160.464,PASS,PASS,724.967
+IZS_OP_CHAIN_COLLECTFILE_TRIMMED_MANIFEST,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,62.225,PASS,PASS,123.953
+IZS_OP_CHAIN_CONCAT_METHOD_DELIVERIES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,87.526,PASS,PASS,117.563
+IZS_OP_CHAIN_MIX_DATASET_HISTORY,Workflow creation,Match or group records by key,1,PASS,True,PASS,465.174,FAIL,FAIL,254.149
+IZS_OP_MOD_COLLECT_SORTED_IDS,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,182.537,PASS,PASS,122.387
+IZS_OP_MOD_UNIQUE_PROVENANCE_KEY,Workflow modification,Match or group records by key,2,BLOCKED,True,UNRESOLVED,,BLOCKED,UNRESOLVED,
+IZS_OP_MOD_MIX_SECOND_METHOD,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,294.627,PASS,PASS,464.077
+IZS_OP_MOD_SPLITFASTQ_REVERSE_RECORDS,Workflow modification,"File ownership, mates, or producer scope",2,PASS,True,PASS,214.959,PASS,PASS,650.395
+IZS_OP_CHAIN_MERGE_FILE_COUNTS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,141.394,PASS,PASS,125.449
+IZS_OP_CHAIN_FIRST_FILE_NAMES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,521.518,PASS,PASS,129.464
+IZS_OP_CHAIN_LAST_FILE_NAMES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,311.151,PASS,PASS,199.309
+IZS_OP_CHAIN_UNTIL_ID_BATCH,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,104.311,PASS,PASS,308.154
+IZS_OP_CHAIN_FLATMAP_SPECIMEN_HISTORY,Workflow creation,Match or group records by key,1,PASS,True,PASS,229.766,FAIL,FAIL,173.321
+IZS_OP_CHAIN_COLLATE_REVIEW_MANIFEST,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,194.228,BLOCKED,UNRESOLVED,394.927
+IZS_OP_CHAIN_SPLITFASTQ_LENGTH_FILTER,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,145.616,PASS,PASS,306.224
+IZS_OP_CHAIN_PHASE_PROVENANCE_RECEIPTS,Workflow creation,Tuple shape or projected views,1,FAIL,True,FAIL,69.065,FAIL,FAIL,182.973
+IZS_OP_CHAIN_COLLECT_ORDERED_FILE_NAMES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,147.124,PASS,PASS,141.683
+IZS_OP_FIRST_PREDICATE_LIST,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,353.774,FAIL,FAIL,253.704
+IZS_OP_LAST_SINGLE_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,195.139,PASS,PASS,203.658
+IZS_OP_CONCAT_EMPTY_PRIORITY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,112.207,PASS,PASS,115.852
+IZS_OP_FILTER_QC_INPUTS,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,304.759,PASS,PASS,635.777
+IZS_OP_BRANCH_QC_DELIVERIES,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,99.785,PASS,PASS,921.374
+IZS_OP_JOIN_TRIMMOMATIC_BATCHES,Workflow creation,Match or group records by key,1,PASS,True,PASS,112.413,PASS,PASS,233.353
+IZS_OP_GROUPTUPLE_EXECUTION_FILES,Workflow creation,Match or group records by key,1,PASS,True,PASS,136.584,PASS,PASS,108.615
+IZS_OP_MERGE_NORMALISATION_RECEIPTS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,328.139,PASS,PASS,170.907
+IZS_OP_FIRST_RAW_QC_RECEIPT,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,268.363,PASS,PASS,130.007
+IZS_OP_LAST_NORMALISATION_INPUT,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,385.782,PASS,PASS,364.167
+IZS_OP_UNTIL_QC_INPUT_IDS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,BLOCKED,True,UNRESOLVED,224.962,BLOCKED,UNRESOLVED,133.021
+IZS_OP_FLATMAP_RAW_QC_FILES,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,104.198,PASS,PASS,48.329
+IZS_OP_BUFFER_RAW_DATASET_BATCHES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,69.122,PASS,PASS,191.643
+IZS_OP_COLLATE_NORMALISATION_INPUTS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,105.026,BLOCKED,UNRESOLVED,283.882
+IZS_OP_MIX_QC_TRIMMING_AUDIT,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,243.542,PASS,PASS,70.024
+IZS_OP_SPLITCSV_QC_METADATA,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,337.17,PASS,PASS,155.401
+IZS_OP_SPLITFASTA_QC_REFERENCE_RECORDS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,226.567,PASS,PASS,78.899
+IZS_OP_SPLITFASTQ_RAW_REVERSE_RECORDS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,874.26,PASS,UNRESOLVED,449.883
+IZS_OP_UNIQUE_RAW_FASTP_SUBMISSIONS,Workflow creation,Match or group records by key,1,PASS,True,PASS,122.397,PASS,PASS,94.919
+IZS_OP_COLLECTFILE_TRIMMOMATIC_EXECUTIONS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,143.311,BLOCKED,UNRESOLVED,392.398
+IZS_OP_FLATTEN_TRIMMOMATIC_PATHS,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,137.808,BLOCKED,UNRESOLVED,502.494
+IZS_OP_JOIN_TRIMMER_MATCHED_RESULTS,Workflow creation,Match or group records by key,1,PASS,True,PASS,123.29,PASS,UNRESOLVED,254.434
+IZS_OP_BRANCH_ASSIGNED_TRIMMERS,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,157.216,FAIL,FAIL,294.858
+IZS_OP_MULTIMAP_THREE_TRIMMED_EXPORTS,Workflow creation,Tuple shape or projected views,1,FAIL,True,FAIL,84.47,FAIL,FAIL,237.464
+IZS_OP_GROUPTUPLE_EXECUTION_CATEGORIES,Workflow creation,Match or group records by key,1,PASS,True,PASS,141.499,PASS,UNRESOLVED,51.385
+IZS_OP_CROSS_SECOND_SLOT_KEYS,Workflow creation,Match or group records by key,1,PASS,True,PASS,139.841,PASS,PASS,207.304
+IZS_OP_COMBINE_SECOND_SLOT_KEYS,Workflow creation,Match or group records by key,1,PASS,True,PASS,107.75,PASS,PASS,134.032
+IZS_OP_MERGE_THREE_SOURCE_PROJECTIONS,Workflow creation,Tuple shape or projected views,1,FAIL,True,FAIL,88.322,BLOCKED,UNRESOLVED,90.666
+IZS_OP_COLLECT_SORTED_EXECUTION_TABLE,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,165.784,BLOCKED,UNRESOLVED,484.767
+IZS_OP_FILTER_COMPLETE_PAIRED_DELIVERIES,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,36.017,PASS,UNRESOLVED,135.489
+IZS_OP_TRANSPOSE_EXECUTION_FILE_SLOT,Workflow creation,Tuple shape or projected views,1,FAIL,True,FAIL,141.608,FAIL,FAIL,410.313
+IZS_OP_CONCAT_METHOD_DELIVERY_ORDER,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,98.602,PASS,PASS,214.956
+IZS_OP_MIX_THREE_AUDIT_STAGES,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,42.752,PASS,PASS,86.554
+IZS_OP_FIRST_CHOPPER_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,604.817,FAIL,FAIL,530.269
+IZS_OP_LAST_CHOPPER_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,490.628,BLOCKED,UNRESOLVED,670.735
+IZS_OP_UNTIL_CHOPPER_CUTOFF,Workflow creation,"Order, selection by arrival, or batch boundaries",1,BLOCKED,True,UNRESOLVED,575.257,BLOCKED,UNRESOLVED,463.613
+IZS_OP_BUFFER_CHOPPER_PAIRS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,420.57,FAIL,FAIL,297.484
+IZS_OP_COLLATE_CHOPPER_WINDOWS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,594.258,BLOCKED,UNRESOLVED,232.983
+IZS_OP_SPLITCSV_CHOPPER_METADATA,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,70.912,PASS,PASS,59.079
+IZS_OP_SPLITFASTA_CHOPPER_CONTEXT,Workflow creation,Parse records or serialize an artifact,1,FAIL,True,FAIL,597.486,BLOCKED,UNRESOLVED,243.904
+IZS_OP_SPLITFASTQ_CHOPPER_RECORDS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,195.771,FAIL,FAIL,238.173
+IZS_OP_TRANSPOSE_CHOPPER_FILE_ROWS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,300.152,PASS,PASS,106.545
+IZS_OP_COLLECTFILE_CHOPPER_READ_LENGTHS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,337.428,PASS,PASS,357.063
+IZS_OP_MULTIMAP_CHOPPER_VIEWS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,111.834,PASS,PASS,76.683
+IZS_OP_MAP_CHOPPER_TYPED_RECEIPT,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,35.239,PASS,PASS,63.924
+IZS_OP_UNIQUE_CHOPPER_EXECUTIONS,Workflow creation,Match or group records by key,1,FAIL,True,FAIL,358.021,BLOCKED,UNRESOLVED,71.998
+IZS_OP_FLATTEN_CHOPPER_SOURCE_FILES,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,55.582,PASS,PASS,39.956
+IZS_OP_MIX_CHOPPER_FILE_AUDIT,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,262.328,PASS,PASS,189.066
+IZS_OP_PHASE_NESTED_PATH_MAPS,Workflow creation,Match or group records by key,1,FAIL,True,FAIL,100.824,FAIL,FAIL,74.99
+IZS_OP_PHASE_REVIEW_PACKET_PAIRS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,753.925,PASS,PASS,160.852
+IZS_OP_UNTIL_COMPLETE_TRIMMED_RECORDS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,125.043,BLOCKED,UNRESOLVED,109.222
+IZS_OP_BUFFER_SKIP_FIRST_LONG_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,245.582,PASS,PASS,72.534
+IZS_OP_COLLATE_ALTERNATE_LONG_DELIVERIES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,1199.668,BLOCKED,UNRESOLVED,523.597
+IZS_OP_MULTIMAP_NORMALISATION_INPUT_VIEWS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,542.409,FAIL,FAIL,70.185
+IZS_OP_GROUPTUPLE_LONG_READ_HEADERS,Workflow creation,Match or group records by key,1,BLOCKED,True,UNRESOLVED,281.658,FAIL,FAIL,43.921
+IZS_OP_CROSS_CHOPPER_HISTORY,Workflow creation,Match or group records by key,1,PASS,True,PASS,238.848,PASS,PASS,236.612
+IZS_OP_COMBINE_CHOPPER_RELEASE_LABEL,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,65.299,PASS,PASS,59.469
+IZS_OP_MERGE_CHOPPER_VALUE_TAG,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,32.517,PASS,PASS,89.414
+IZS_OP_COLLECT_COMPLETE_SORTED_RECORDS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,FAIL,727.721,PASS,PASS,1814.169
+IZS_OP_FLATMAP_INDEXED_OUTPUT_FILES,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,243.77,PASS,PASS,219.676
+IZS_OP_JOIN_COHORT_EXECUTION_KEYS,Workflow creation,Match or group records by key,1,PASS,True,PASS,324.119,FAIL,FAIL,99.93
+IZS_OP_BRANCH_FILTERED_DELIVERY_ROUTE,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,286.17,PASS,PASS,115.25
+IZS_OP_GROUPTUPLE_COHORT_FILE_LISTS,Workflow creation,Match or group records by key,1,FAIL,True,FAIL,83.022,FAIL,FAIL,55.665
+IZS_OP_UNTIL_FILTERED_READ_HEADER,Workflow creation,"Order, selection by arrival, or batch boundaries",1,FAIL,True,FAIL,722.612,FAIL,FAIL,642.847
+IZS_OP_BUFFER_PARTIAL_COHORT_BATCH,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,101.468,PASS,PASS,90.629
+IZS_OP_COLLATE_FILTERED_READ_TRIPLETS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,BLOCKED,True,UNRESOLVED,313.291,BLOCKED,UNRESOLVED,142.001
+IZS_OP_SPLITCSV_TSV_POSITIONAL_ROWS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,131.872,PASS,PASS,234.787
+IZS_OP_SPLITFASTA_TEXT_BLOCK,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,83.802,PASS,PASS,87.435
+IZS_OP_SPLITFASTQ_FILTERED_TEXT_CHUNKS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,249.084,BLOCKED,UNRESOLVED,196.176
+IZS_OP_TRANSPOSE_INDEXED_FILE_LISTS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,32.209,PASS,PASS,105.358
+IZS_OP_PHASE_LABELLED_TRIMMING_RECORDS,Workflow creation,Match or group records by key,1,PASS,True,PASS,129.563,PASS,PASS,206.679
+IZS_OP_COLLECT_SORTED_NANOPORE_PATHS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,73.853,PASS,PASS,88.686
+IZS_OP_COLLECTFILE_DATASET_HEADER_MAP,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,129.407,PASS,PASS,286.802
+IZS_OP_CONCAT_ORIGINAL_THEN_FILTERED,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,137.956,PASS,PASS,148.438
+IZS_OP_JOIN_ORIGINAL_EXECUTION_RECEIPTS,Workflow creation,Match or group records by key,1,PASS,True,PASS,298.721,PASS,PASS,91.303
+IZS_OP_JOIN_TRIMMOMATIC_BATCH_RECEIPTS,Workflow creation,Match or group records by key,1,PASS,True,FAIL,610.603,PASS,UNRESOLVED,999.677
+IZS_OP_BRANCH_PAIRED_REVIEW_DESTINATIONS,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,120.246,PASS,PASS,185.689
+IZS_OP_MULTIMAP_FILTERED_DELIVERY_LEDGER,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,329.238,PASS,PASS,103.651
+IZS_OP_GROUPTUPLE_DATASET_QUALITY_RECORDS,Workflow creation,Match or group records by key,1,PASS,True,PASS,222.375,PASS,PASS,383.561
+IZS_OP_CROSS_COMPLETE_METHOD_RECEIPTS,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,268.895,PASS,PASS,477.459
+IZS_OP_COMBINE_TWO_REVIEW_DESTINATIONS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,107.069,PASS,PASS,46.228
+IZS_OP_MERGE_SOURCE_POSITION_RECEIPTS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,347.027,PASS,PASS,268.647
+IZS_OP_FIRST_AVAILABLE_PAIRED_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,87.652,PASS,PASS,51.197
+IZS_OP_LAST_COMPLETED_PAIRED_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,BLOCKED,True,UNRESOLVED,164.226,BLOCKED,UNRESOLVED,140.066
+IZS_OP_FLATMAP_NAMED_ACTUAL_FILES,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,382.942,PASS,PASS,529.307
+IZS_OP_MIX_ACTUAL_TRIMMING_DELIVERIES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,102.47,PASS,PASS,108.777
+IZS_OP_UNIQUE_BEFORE_PAIRED_TRIMMING,Workflow creation,Match or group records by key,1,FAIL,True,FAIL,109.914,BLOCKED,UNRESOLVED,64.291
+IZS_OP_CROSS_SECOND_SLOT_DATASET,Workflow creation,Match or group records by key,1,FAIL,True,FAIL,137.787,BLOCKED,UNRESOLVED,192.88
+IZS_OP_COMBINE_KEYED_REVIEW_ROWS,Workflow creation,Match or group records by key,1,PASS,True,PASS,134.567,PASS,PASS,192.49
+IZS_OP_MERGE_NAMED_SOURCE_RECEIPTS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,126.03,PASS,PASS,111.627
+IZS_OP_FIRST_MATCHING_LONG_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,81.724,PASS,PASS,130.993
+IZS_OP_LAST_DESCENDING_COMPLETE_DELIVERY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,306.576,PASS,PASS,195.424
+IZS_OP_MAP_TWO_ARGUMENT_DELIVERY_MAP,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,76.625,FAIL,FAIL,238.105
+IZS_OP_MIX_THREE_TYPED_DELIVERY_STREAMS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,143.487,PASS,PASS,165.272
+IZS_OP_SPLITCSV_EXPLICIT_HEADER_LIST,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,135.928,PASS,PASS,444.265
+IZS_OP_SPLITFASTA_LIMITED_HEADER_PREVIEW,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,197.066,PASS,PASS,38.276
+IZS_OP_SPLITFASTQ_PER_FILE_READ_LIMIT,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,223.633,PASS,UNRESOLVED,83.441
+IZS_OP_TRANSPOSE_UNEQUAL_REVIEW_COLUMNS,Workflow creation,Tuple shape or projected views,1,FAIL,True,FAIL,812.066,FAIL,FAIL,239.018
+IZS_OP_UNIQUE_ORIGINAL_EXECUTION_KEYS,Workflow creation,Match or group records by key,1,FAIL,True,FAIL,67.873,FAIL,FAIL,41.599
+IZS_OP_FLATTEN_GROUPED_COHORT_PATHS,Workflow creation,Tuple shape or projected views,1,FAIL,True,FAIL,761.61,FAIL,FAIL,309.918
+IZS_OP_FILTER_COMPLETE_READ_MAPS,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,396.423,PASS,PASS,99.137
+IZS_OP_BRANCH_TRANSFORMED_DELIVERIES,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,299.75,PASS,PASS,303.952
+IZS_OP_UNTIL_THREE_DATASET_CUTOFF,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,295.769,PASS,PASS,2386.651
+IZS_OP_BUFFER_COMPLETE_READ_BATCHES,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,506.794,PASS,PASS,997.502
+IZS_OP_COLLATE_COMPLETE_DELIVERY_WINDOWS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,174.829,PASS,PASS,122.262
+IZS_OP_SPLITCSV_HEADERED_TSV_MAPS,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,140.965,PASS,PASS,84.934
+IZS_OP_SPLITFASTA_WRAPPED_SEQUENCE_MAPS,Workflow creation,Parse records or serialize an artifact,1,BLOCKED,True,UNRESOLVED,,BLOCKED,UNRESOLVED,
+IZS_OP_SPLITFASTQ_ORIGINAL_PAIRED_CHUNKS,Workflow creation,Parse records or serialize an artifact,1,BLOCKED,True,UNRESOLVED,379.499,FAIL,FAIL,567.891
+IZS_OP_TRANSPOSE_COMPLETE_TRIMMED_TUPLES,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,51.865,PASS,PASS,68.751
+IZS_OP_PHASE_FIFO_METHOD_RECEIPTS,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,120.512,PASS,PASS,94.728
+IZS_OP_COLLECT_SORTED_DELIVERY_MAPS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,155.11,PASS,PASS,124.932
+IZS_OP_COLLECTFILE_PER_DATASET_RECEIPTS,Workflow creation,Parse records or serialize an artifact,1,FAIL,True,FAIL,266.032,FAIL,FAIL,48.126
+IZS_OP_CONCAT_ORIGINAL_COMPLETE_HISTORY,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,27.167,PASS,PASS,94.592
+IZS_OP_MAP_PROCESSED_FILE_BASENAMES,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,58.18,PASS,PASS,35.444
+EXT_IZS_069,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,465.413,PASS,UNRESOLVED,398.594
+EXT_IZS_070,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,674.366,BLOCKED,UNRESOLVED,
+EXT_IZS_071,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,UNRESOLVED,355.116,PASS,UNRESOLVED,253.192
+EXT_IZS_076,Workflow modification,Component wiring or workflow interface,2,BLOCKED,True,UNRESOLVED,,BLOCKED,UNRESOLVED,
+EXT_IZS_081,Workflow modification,"Order, selection by arrival, or batch boundaries",2,BLOCKED,True,UNRESOLVED,,BLOCKED,UNRESOLVED,
+EXT_IZS_082,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,450.707,PASS,PASS,194.55
+EXT_IZS_093,Workflow modification,Match or group records by key,2,FAIL,True,FAIL,,BLOCKED,UNRESOLVED,
+EXT_IZS_094,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,1191.562,PASS,PASS,619.075
+EXT_IZS_095,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,227.807,PASS,PASS,427.919
+MOD_K37_add_abricate_to_mlst_lis_spades,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,266.092,PASS,PASS,360.047
+MOD_K35_add_chewbbaca_to_mlst_eco_shovill,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,899.499,PASS,PASS,442.978
+MOD_K34_add_abricate_to_chewbbaca_sal_unicycler,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,317.075,PASS,PASS,411.134
+MOD_K25_add_mlst_to_staramr_cam_spades,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,277.959,PASS,PASS,208.386
+MOD_K29_add_flaA_to_mlst_cam_spades,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,205.925,PASS,PASS,295.092
+MOD_M03_B01_add_trimming,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,349.823,PASS,PASS,134.345
+MOD_K22_add_staramr_to_flaA_cam_spades,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,402.411,PASS,PASS,494.639
+MOD_RTY04_replace_typing_mlst_to_abricate_sal,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,282.867,PASS,PASS,125.202
+MOD_R10_replace_asm_shovill_to_unicycler_lis,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,259.551,PASS,PASS,214.741
+MOD_RT06_replace_trim_trimmomatic_to_fastp_sal,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,624.604,PASS,PASS,230.531
+MOD_RM02_replace_mono_mlst_to_chewbbaca_lis,Workflow modification,Component wiring or workflow interface,2,PASS,False,UNRESOLVED,203.179,PASS,UNRESOLVED,564.791
+MOD_R09_replace_asm_shovill_to_spades_eco,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,261.419,PASS,PASS,152.186
+MOD_M08_E01_replace_spades_with_unicycler,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,383.828,PASS,PASS,381.421
+MOD_RM08_replace_mono_flaA_to_staramr_cam,Workflow modification,Component wiring or workflow interface,2,PASS,False,UNRESOLVED,690.26,PASS,UNRESOLVED,127.546
+MOD_D11_drop_flaA_keep_mlst_cam,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,563.936,BLOCKED,UNRESOLVED,
+MOD_D02_drop_chewbbaca_keep_mlst_sal,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,533.035,PASS,PASS,133.891
+MOD_D01_drop_chewbbaca_keep_mlst_lis,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,120.214,PASS,PASS,180.828
+MOD_DA03_drop_assembly_sal,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,623.486,PASS,PASS,198.421
+MOD_DM12_drop_mono_prokka_keep_abricate_lis,Workflow modification,Component wiring or workflow interface,2,PASS,False,UNRESOLVED,466.82,PASS,UNRESOLVED,223.187
+MOD_D07_drop_abricate_keep_mlst_eco,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,254.881,PASS,PASS,145.078
+MOD_DM02_drop_mono_chewbbaca_keep_mlst_sal,Workflow modification,Component wiring or workflow interface,2,PASS,False,UNRESOLVED,125.214,PASS,UNRESOLVED,134.86
+MOD_S01_cgmlst_retarget_lis_to_sal,Workflow modification,"File ownership, mates, or producer scope",2,PASS,True,PASS,193.753,PASS,PASS,196.534
+MOD_S05_cgmlst_retarget_eco_to_lis,Workflow modification,"File ownership, mates, or producer scope",2,PASS,True,PASS,289.927,PASS,PASS,152.793
+MOD_SM02_mlst_retarget_sal_to_cam,Workflow modification,"File ownership, mates, or producer scope",2,PASS,True,PASS,281.973,PASS,PASS,190.674
+MOD_SMA10_mlst_mono_retarget_cam_to_lis,Workflow modification,"File ownership, mates, or producer scope",2,PASS,False,UNRESOLVED,141.261,PASS,UNRESOLVED,155.726
+MOD_SM06_mlst_retarget_cam_to_eco,Workflow modification,"File ownership, mates, or producer scope",2,BLOCKED,True,UNRESOLVED,,BLOCKED,UNRESOLVED,
+MOD_SMA06_mlst_mono_retarget_eco_to_sal,Workflow modification,"File ownership, mates, or producer scope",2,PASS,False,UNRESOLVED,79.174,PASS,UNRESOLVED,68.677
+MOD_3T01_addAdd_lis,Workflow modification,Component wiring or workflow interface,3,PASS,True,PASS,243.971,PASS,PASS,366.057
+MOD_3T02_addAdd_eco,Workflow modification,Component wiring or workflow interface,3,PASS,True,PASS,438.038,PASS,PASS,223.675
+MOD_3T03_addAdd_sal,Workflow modification,Component wiring or workflow interface,3,FAIL,True,FAIL,,BLOCKED,UNRESOLVED,
+MOD_3T_RA01_replaceThenAdd_lis,Workflow modification,Component wiring or workflow interface,3,FAIL,True,FAIL,,PASS,PASS,777.295
+MOD_3T_RA02_replaceThenAdd_eco,Workflow modification,Component wiring or workflow interface,3,PASS,True,PASS,231.968,PASS,PASS,262.523
+MOD_3T_RA03_replaceThenAdd_sal,Workflow modification,Component wiring or workflow interface,3,PASS,True,PASS,341.818,PASS,PASS,151.482
+MOD_3T_SA01_switchThenAdd_lis_to_sal,Workflow modification,Component wiring or workflow interface,3,FAIL,True,FAIL,,BLOCKED,UNRESOLVED,
+MOD_3T_SA02_switchThenAdd_eco_to_lis,Workflow modification,Component wiring or workflow interface,3,PASS,True,PASS,317.629,PASS,PASS,243.46
+MOD_3T_SA03_switchThenAdd_sal_to_eco,Workflow modification,Component wiring or workflow interface,3,PASS,True,PASS,469.382,PASS,PASS,167.164
+L5_01_westnile,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_02_covid_emergency,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_03_denovo,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_04_typing_bacteria,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_05_draft_genome,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_06_wgs_bacteria,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_07_reads_processing,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_08_filtered_denovo,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_09_scaffolds_filtering,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_10_plasmids,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_11_exact_fastqc_source,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_12_segmented,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_13_enterotoxin,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+L5_14_vdraft_light,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,
+S01_fastp_lis,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,53.751,PASS,PASS,64.072
+S02_fastp_sal,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,81.375,PASS,PASS,81.736
+S03_trimmomatic_eco,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,190.679,BLOCKED,UNRESOLVED,193.071
+S04_trimmomatic_cam,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,471.476,PASS,PASS,52.948
+S05_chopper_lis,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,435.608,PASS,PASS,57.693
+S06_chopper_sal,Workflow creation,Component wiring or workflow interface,1,FAIL,True,FAIL,163.851,BLOCKED,UNRESOLVED,430.227
+S07_chopper_cam,Workflow creation,Component wiring or workflow interface,1,FAIL,True,FAIL,99.809,FAIL,FAIL,454.306
+J02_bbnorm_downsampling,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,39.692,BLOCKED,UNRESOLVED,58.642
+R04_mash_eco,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,44.803,FAIL,FAIL,79.151
+R08_kraken2_cam,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,107.804,PASS,PASS,90.01
+B04_plasmidspades,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,27.087,BLOCKED,UNRESOLVED,17.118
+B05_metaspades,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,129.983,PASS,PASS,36.192
+D04_fastp_unicycler_sal,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,70.569,PASS,PASS,91.155
+D05_fastp_spades_cam,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,72.175,PASS,PASS,91.47
+K09_abricate_eco_fastp_spades,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,66.436,PASS,PASS,84.016
+K16_flaA_cam_fastp_spades,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,72.214,PASS,PASS,43.846
+K17_staramr_cam_fastp_spades,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,127.325,PASS,PASS,87.097
+K21_mlst_cam_fastp_shovill,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,268.639,PASS,PASS,204.345
+K23_chewbbaca_eco_fastp_shovill,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,175.86,PASS,PASS,127.802
+K26_abricate_eco_fastp_shovill,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,231.425,PASS,PASS,62.274
+K34_staramr_cam_fastp_shovill,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,95.676,PASS,PASS,96.941
+K40_chewbbaca_eco_fastp_unicycler,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,251.271,PASS,PASS,183.348
+K41_chewbbaca_sal_fastp_unicycler,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,183.547,PASS,PASS,916.781
+K51_staramr_cam_fastp_unicycler,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,68.545,PASS,PASS,96.608
+K56_chewbbaca_lis_trimmomatic_spades,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,248.72,PASS,PASS,106.862
+L05_mlst_abricate_eco,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,68.377,PASS,PASS,104.777
+M05_mlst+flaA+staramr_cam,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,311.011,PASS,PASS,221.341
+P02_chopper_flye_mlst_sal,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,45.265,PASS,PASS,126.036
+P06_chopper_flye_abricate_eco,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,79.131,PASS,PASS,1077.525
+P09_chopper_flye_chewbbaca_lis,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,162.611,PASS,PASS,170.891
+P10_chopper_flye_chewbbaca_sal,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,242.429,BLOCKED,UNRESOLVED,298.836
+Q08_mash_fastp_spades_eco,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,136.486,BLOCKED,UNRESOLVED,285.741
+Q10_mash_fastp_shovill_lis,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,,BLOCKED,UNRESOLVED,
+E03_cgmlst_sal_fastp_spades,Workflow creation,Component wiring or workflow interface,1,FAIL,True,FAIL,493.56,PASS,PASS,403.137
+E04_cgmlst_eco_fastp_shovill,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,67.695,PASS,PASS,72.489
+E11_cgmlst_lis_shovill,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,417.539,BLOCKED,UNRESOLVED,127.995
+E15_cgmlst_lis_trimmomatic,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,51.655,PASS,PASS,227.888
+H02_mlst_plus_flaa_cam,Workflow creation,Component wiring or workflow interface,1,FAIL,True,FAIL,132.426,BLOCKED,UNRESOLVED,97.532
+K35_mlst_lis_fastp_unicycler,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,110.232,PASS,PASS,272.953
+NFCORE_OP_FLATTEN_FILE_QC,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,182.057,PASS,PASS,56.673
+NFCORE_OP_CONCAT_STATISTICS,Workflow creation,"Order, selection by arrival, or batch boundaries",1,PASS,True,PASS,204.652,PASS,PASS,29.045
+NFCORE_OP_UNIQUE_QC_INPUTS,Workflow creation,Match or group records by key,1,PASS,True,PASS,144.859,PASS,PASS,225.061
+NFCORE_OP_COLLECT_MULTIQC,Workflow creation,Component wiring or workflow interface,1,FAIL,True,FAIL,651.644,FAIL,FAIL,315.682
+NFCORE_OP_COLLECTFILE_QC_MANIFEST,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,339.68,PASS,PASS,57.071
+NFCORE_OP_MOD_COLLECTFILE_CSV,Workflow modification,Parse records or serialize an artifact,2,PASS,True,PASS,151.306,PASS,PASS,151.023
+NFCORE_OP_MAP_TABULAR_DELIVERY,Workflow creation,Tuple shape or projected views,1,PASS,False,UNRESOLVED,82.509,PASS,UNRESOLVED,47.84
+NFCORE_OP_CHAIN_SPLITFASTA_FILTER,Workflow creation,Parse records or serialize an artifact,1,PASS,False,UNRESOLVED,248.725,PASS,UNRESOLVED,91.854
+NFCORE_OP_MOD_MAP_NAMED_REFERENCE,Workflow modification,Tuple shape or projected views,2,PASS,False,UNRESOLVED,116.835,PASS,UNRESOLVED,85.179
+NFCORE_OP_MOD_SPLITFASTA_LENGTH,Workflow modification,Tuple shape or projected views,2,PASS,False,UNRESOLVED,241.588,FAIL,FAIL,
+NFCORE_OP_MOD_TRANSPOSE_HTML,Workflow modification,"File ownership, mates, or producer scope",2,PASS,True,PASS,89.911,PASS,UNRESOLVED,99.108
+NFCORE_OP_MOD_FLATTEN_FORWARD_FILES,Workflow modification,"Selection, routing, or membership",2,PASS,True,PASS,280.902,PASS,PASS,62.656
+NFCORE_OP_MOD_CONCAT_GROUP_ORDER,Workflow modification,"Order, selection by arrival, or batch boundaries",2,PASS,True,PASS,362.729,PASS,PASS,182.155
+NFCORE_OP_CHAIN_FLATTEN_FILE_STATS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,102.542,PASS,PASS,48.025
+NFCORE_OP_CHAIN_TRANSPOSE_NAMED_REPORTS,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,102.817,PASS,PASS,31.972
+NFCORE_OP_FLATTEN_EMPTY_BATCHES,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,124.795,PASS,PASS,48.803
+NFCORE_OP_FILTER_SELECTED_HTML,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,138.065,PASS,PASS,170.137
+NFCORE_OP_MULTIMAP_ARCHIVE_PROVENANCE,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,40.484,PASS,PASS,95.391
+NFCORE_OP_COLLECTFILE_HTML_HEADER,Workflow creation,Parse records or serialize an artifact,1,PASS,True,PASS,85.564,FAIL,FAIL,375.861
+NFCORE_OP_FILTER_ARCHIVE_SAMPLES,Workflow creation,"Selection, routing, or membership",1,PASS,True,PASS,77.695,PASS,PASS,46.544
+NFCORE_OP_MAP_ARCHIVE_PAYLOAD,Workflow creation,Tuple shape or projected views,1,PASS,True,PASS,69.832,PASS,PASS,64.211
+NFCORE_OP_FLATTEN_ALL_HTML_FILES,Workflow creation,"File ownership, mates, or producer scope",1,PASS,True,PASS,95.002,PASS,PASS,45.957
+EXT_NFCORE_064,Workflow modification,Component wiring or workflow interface,2,BLOCKED,False,UNRESOLVED,,FAIL,FAIL,
+EXT_NFCORE_067,Workflow modification,Component wiring or workflow interface,2,PASS,True,PASS,861.699,PASS,PASS,230.013
+EXT_NFCORE_076,Workflow modification,Component wiring or workflow interface,2,PASS,False,UNRESOLVED,225.462,PASS,UNRESOLVED,110.07
+NFCORE_COMPOSITION_M1,Workflow creation,Component wiring or workflow interface,1,BLOCKED,True,UNRESOLVED,134.733,BLOCKED,UNRESOLVED,515.478
+NFCORE_COMPOSITION_M2,Workflow creation,Component wiring or workflow interface,1,PASS,True,PASS,435.906,PASS,PASS,241.874
+NFCORE_COMPOSITION_M3,Workflow creation,Component wiring or workflow interface,1,PASS,False,UNRESOLVED,84.659,PASS,UNRESOLVED,383.411
+NF30_FUNCSCAN_REAL_WORKFLOW_001,Source reuse,Exact-source reuse,1,PASS,,,,PASS,,

@@ -1,0 +1,47 @@
+run,stage,count
+1,Planned builds,298
+1,Started,296
+1,First save,295
+1,Single save final source passes,32
+1,First native PASS,71
+1,First scoped controller PASS,50
+1,First scoped controller BLOCKED,36
+1,First scoped controller FAIL,209
+1,"Of failures, native PASS",17
+1,Evidence in next model request after first failure,209
+1,New source after first failure,205
+1,Changed draft and recheck with evidence trace,205
+1,Final supplied pass with trace,170
+1,Final supplied and input perturbation pass with trace,160
+1,Final automatic controller PASS and supplied pass with trace,157
+1,Automated checks without model verify tool,88
+1,"Of above, first check failed",62
+1,"Of above, recovered",40
+1,Initial build passes on supplied inputs,245
+1,Initial build passes with perturbation,228
+1,Started edits,71
+1,Edit preservation PASS,62
+1,Edit preservation unresolved,9
+2,Planned builds,298
+2,Started,296
+2,First save,293
+2,Single save final source passes,56
+2,First native PASS,96
+2,First scoped controller PASS,75
+2,First scoped controller BLOCKED,33
+2,First scoped controller FAIL,185
+2,"Of failures, native PASS",14
+2,Evidence in next model request after first failure,185
+2,New source after first failure,184
+2,Changed draft and recheck with evidence trace,183
+2,Final supplied pass with trace,137
+2,Final supplied and input perturbation pass with trace,124
+2,Final automatic controller PASS and supplied pass with trace,123
+2,Automated checks without model verify tool,115
+2,"Of above, first check failed",72
+2,"Of above, recovered",47
+2,Initial build passes on supplied inputs,225
+2,Initial build passes with perturbation,203
+2,Started edits,67
+2,Edit preservation PASS,59
+2,Edit preservation unresolved,8

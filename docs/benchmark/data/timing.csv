@@ -1,0 +1,51 @@
+run,measure,n,mean,median,p90
+1,Build first_save_s,295,22.199,13.005,52.312
+1,Build first_execution_success_s,280,100.822,60.982,215.597
+1,Build active_s,296,214.089,151.144,422.667
+1,Build after_save_s,295,192.06,126.073,407.358
+1,Build after_failed_check_s,209,186.244,122.162,406.122
+1,Build first_resave_delay_s,205,30.026,7.292,69.488
+1,Build saves,296,3.831,3.0,7.0
+1,Build calls,296,20.547,15.0,45.0
+1,Build prompt_tokens,285,327950.958,192120.0,805463.0
+1,Build output_tokens,285,16914.923,10157.0,42358.8
+1,Build auto_checks,296,3.939,3.0,7.0
+1,Build checks,296,5.605,5.0,9.5
+1,Edit active_s,71,152.28,104.359,291.977
+1,Edit calls,71,14.775,13.0,26.0
+1,Edit prompt_tokens,70,257646.186,219726.5,515885.5
+1,Edit output_tokens,70,11403.686,5712.5,31778.9
+1,Build fraction after save,295,0.853,0.894,0.969
+1,Single save and pass calls,32,7.969,4.0,18.9
+1,Single save and pass active_s,32,85.796,69.608,140.312
+1,Traced recovery calls,170,18.294,14.0,38.2
+1,Traced recovery active_s,170,199.132,154.193,381.515
+1,Passed calls,245,17.69,14.0,36.6
+1,Passed active_s,245,196.121,147.124,359.454
+1,Failed or blocked calls,51,34.275,24.0,59.0
+1,Failed or blocked active_s,51,300.406,167.974,604.817
+2,Build first_save_s,293,25.708,18.041,43.917
+2,Build first_execution_success_s,279,113.434,55.637,256.893
+2,Build active_s,296,219.925,134.761,472.308
+2,Build after_save_s,293,193.101,113.849,430.45
+2,Build after_failed_check_s,185,223.519,129.994,495.332
+2,Build first_resave_delay_s,184,25.757,8.179,56.178
+2,Build saves,296,3.642,3.0,7.0
+2,Build calls,296,18.997,12.0,42.0
+2,Build prompt_tokens,255,180337.89,87662.0,397912.6
+2,Build output_tokens,255,10232.745,5187.0,24006.8
+2,Build auto_checks,296,3.655,3.0,8.0
+2,Build checks,296,5.199,4.0,10.0
+2,Edit active_s,67,121.164,82.041,301.55
+2,Edit calls,67,13.269,11.0,23.8
+2,Edit prompt_tokens,64,175014.906,128985.5,351979.3
+2,Edit output_tokens,64,4554.484,2606.5,9622.3
+2,Build fraction after save,293,0.806,0.838,0.962
+2,Single save and pass calls,56,5.286,3.0,10.0
+2,Single save and pass active_s,56,72.215,60.242,107.82
+2,Traced recovery calls,137,21.263,13.0,40.8
+2,Traced recovery active_s,137,247.668,148.892,492.158
+2,Passed calls,225,17.547,10.0,38.6
+2,Passed active_s,225,206.714,124.932,395.307
+2,Failed or blocked calls,71,23.592,17.0,51.0
+2,Failed or blocked active_s,71,261.791,232.983,523.597

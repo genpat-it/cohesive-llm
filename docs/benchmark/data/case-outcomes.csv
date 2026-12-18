@@ -1,0 +1,9 @@
+scope,task,planned,run1_PASS,run1_FAIL,run1_UNRESOLVED,run2_PASS,run2_FAIL,run2_UNRESOLVED,both
+supplied,Standalone,224,179,29,16,165,28,31,164
+additional,Standalone,224,173,31,20,154,28,42,152
+supplied,Creation and edits,74,65,4,5,60,4,10,59
+additional,Creation and edits,74,53,4,17,47,4,23,46
+supplied,All workflows,298,244,33,21,225,32,41,223
+additional,All workflows,298,226,35,37,201,32,65,198
+supplied,Exact source,15,15,0,0,15,0,0,15
+supplied,All cases,313,259,33,21,240,32,41,238
