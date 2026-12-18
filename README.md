@@ -11,6 +11,16 @@ Cohesive LLM is a self-hosted workspace for discussing, building, and checking N
 
 ---
 
+## Using Studio
+
+[Step-by-step usage guide](docs/USAGE.md) · [Screenshot gallery](docs/screenshots/README.md) · [Video walkthrough](docs/demo/README.md)
+
+[![Expanded workspace showing how the input table feeds two reports](docs/screenshots/current/04-expanded-workflow.png)](docs/USAGE.md)
+
+Follow the supplied [accession-summary project](examples/accession-summary/README.md) to discuss a sample table, inspect a workflow, review a visual edit, and check the saved result.
+
+---
+
 ## 1. System Overview & Key Capabilities
 
 - **Chat.** Auto selects read-only discussion for questions and workflow tools for requests to create, edit, or run code. You can also choose the mode yourself.
