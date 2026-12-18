@@ -7,7 +7,9 @@ import {readText} from '../src/files.ts';
 import {groovyLexicalProjection} from '../src/execution-analysis.ts';
 import {createServer} from '../src/server.ts';
 import type {WorkerRequest} from '../src/worker.ts';
-import {routeScientistMessage, type ScientistRoute} from './intent.ts';
+import {readdirSync} from 'node:fs';
+import {localIntentModel} from './semantic-router.ts';
+import {routeStudioTurn, type ScientistRoute} from './intent.ts';
 
 type Turn = {
   sessionId:string;
@@ -36,6 +38,12 @@ export async function createStudioServer(options:Parameters<typeof createServer>
   const byRequest=new WeakMap<FastifyRequest,Turn>();
   const scientistTurns=(sessionId:string)=>store.messages(sessionId).filter(m=>m.role==='user').map(m=>m.text);
 
+  const classifier=localIntentModel();
+  app.addHook('onClose',async()=>classifier.close());
+  let libraries:string[]=[];
+  try{libraries=readdirSync(config.publicSources,{withFileTypes:true}).filter(d=>d.isDirectory()&&!d.name.startsWith('.')).map(d=>d.name);}
+  catch{/* No configured reference library. */}
+
   app.addHook('preHandler',(req,reply,done)=>{
     if(req.method!=='POST'||req.routeOptions.url!=='/api/sessions/:id/messages')return done();
     const body=req.body as {controllerMode?:string;text?:string;goal?:string;draftFirst?:boolean;node?:{path?:string}}|null;
@@ -51,41 +59,65 @@ export async function createStudioServer(options:Parameters<typeof createServer>
       return done(new Error('Select one project file'));
     if(body.goal!==undefined&&(body.controllerMode!=='auto'||!['functional','stub'].includes(body.goal)))
       return done(new Error('Choose a workflow check goal only in Auto or coding mode'));
-    const decision:ScientistRoute=body.controllerMode==='auto'
-      ?routeScientistMessage(body.text,scientistTurns(id))
-      :{mode:'discussion',reason:'Read-only discussion selected'};
-    const turn:Turn={sessionId:id,projectId:session.projectId,text:body.text,decision};
-    byRequest.set(req,turn);
-    if(decision.mode==='discussion'){
-      body.controllerMode='legacy';
-      delete body.goal;
-    }else{
-      body.controllerMode='staged';
-      // Only a creation can require a missing root file. An edit/check
-      // protects a visible unnamed entry, never comments or import-only files.
-      if(decision.entry==='create')body.draftFirst=true;
-      if(decision.entry==='preserve'){
-        const cwd=resolve(options.localDemo?resolve(ROOT,'.runtime/demo'):options.runtime??config.runtime,'projects',session.projectId);
-        void readText(cwd,'main.nf').then(source=>
-          /^\s*workflow\s*\{/m.test(groovyLexicalProjection(source,true).text)
-        ).catch(()=>false).then(preserve=>{
-          body.draftFirst=preserve;
-          dispatch.run(turn,done);
-        });
-        return;
+    const text=body.text;
+    const accept=(decision:ScientistRoute)=>{
+      const turn:Turn={sessionId:id,projectId:session.projectId,text,decision};
+      byRequest.set(req,turn);
+      if(decision.mode==='discussion'){
+        body.controllerMode='legacy';
+        delete body.goal;
+      }else{
+        body.controllerMode='staged';
+        // Only a creation can require a missing root file. An edit/check
+        // protects a visible unnamed entry, never comments or import-only files.
+        if(decision.entry==='create')body.draftFirst=true;
+        if(decision.entry==='preserve'){
+          const cwd=resolve(options.localDemo?resolve(ROOT,'.runtime/demo'):options.runtime??config.runtime,'projects',session.projectId);
+          void readText(cwd,'main.nf').then(source=>
+            /^\s*workflow\s*\{/m.test(groovyLexicalProjection(source,true).text)
+          ).catch(()=>false).then(preserve=>{
+            body.draftFirst=preserve;
+            dispatch.run(turn,done);
+          });
+          return;
+        }
       }
-    }
-    dispatch.run(turn,done);
+      dispatch.run(turn,done);
+    };
+    if(body.controllerMode==='discussion')return accept({mode:'discussion',reason:'Read-only discussion selected'});
+    const prior=scientistTurns(id);
+    void routeStudioTurn(text,prior,classifier.score,libraries).then(decision=>{
+      if(req.raw.aborted || reply.sent)return;
+      if(scientistTurns(id).length!==prior.length)return done(new Error('Conversation changed before dispatch'));
+      accept(decision);
+    },done);
   });
 
   // One object is persisted and then enqueued. Do not patch the worker or
   // substitute a second launching path (local receipt checks use launch identity).
+  // Only consecutive discussion turns in this session can supply source
+  // hints. Earlier coding requests already live in the worker ledger.
+  const recent=store.db.prepare(`SELECT json_extract(payload,'$.route') AS route,
+    json_extract(payload,'$.scientistRequest') AS text FROM jobs
+    WHERE sessionId=? AND kind='chat' ORDER BY rowid DESC LIMIT 6`);
+  const authoringContext=(sessionId:string)=>{
+    const discussion:string[]=[];
+    for(const job of recent.all(sessionId)){
+      if(job.route!=='discussion'||typeof job.text!=='string'||job.text.length>2000)break;
+      discussion.unshift(job.text);
+    }
+    return {discussion};
+  };
   const saveJob=store.job.bind(store);
   store.job=(sessionId,kind,payload)=>{
     const turn=dispatch.getStore();
-    if(kind!=='chat'||turn===null)return saveJob(sessionId,kind,payload);
-    if(!turn||turn.jobId||turn.sessionId!==sessionId)throw Error('Missing or inconsistent Studio routing decision');
+    if(kind!=='chat')return saveJob(sessionId,kind,payload);
     const job=payload as Pick<WorkerRequest,'scientistRequest'|'options'|'prompt'>;
+    if(turn===null){
+      if(job.options.controllerMode==='staged')job.options.studioAuthoringContext=authoringContext(sessionId);
+      return saveJob(sessionId,kind,payload);
+    }
+    if(!turn||turn.jobId||turn.sessionId!==sessionId)throw Error('Missing or inconsistent Studio routing decision');
     if(job.scientistRequest!==turn.text)throw Error('Conversation changed before dispatch');
     // Keep the original question in the session and dispatch record. Pi's
     // discussion prompt uses scientistRequest directly, unlike staged coding.
@@ -96,13 +128,15 @@ export async function createStudioServer(options:Parameters<typeof createServer>
       job.options={
         version,parser,controllerMode:'legacy',taskMode:'discussion',
         discussionGrounding:'grounded',
+        // Bound read-only searches even when worker calls are otherwise unlimited.
+        maxCalls:Math.min(config.maxCalls || 16,16),studioDiscussionLimit:true,
         knowledgeMode:'hybrid',engineMode:'durable',recoveryReasoning:'preserve',
         reasoning:config.thinking?'low':'off',fixedResponseAllowance:true,
       };
     }else{
       // Reuse the staged workflow profile, keeping Studio's chosen execution
       // goal, runtime, live updates and authenticated conversation.
-      Object.assign(job.options,{knowledgeMode:'hybrid',engineMode:'durable',
+      Object.assign(job.options,{studioAuthoringContext:authoringContext(sessionId),knowledgeMode:'hybrid',engineMode:'durable',
         recoveryReasoning:'preserve',fixedResponseAllowance:true});
     }
     // Routing metadata belongs in the Studio record only, never the model prompt.

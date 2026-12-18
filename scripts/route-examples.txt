@@ -1,0 +1,127 @@
+# Short English developer examples for the offline request classifier.
+# Lines beginning with + request action and - request discussion.
++ Please build a Nextflow workflow to format this data.
++ Go ahead and generate the code.
++ Sure, make one for me now.
++ I would like you to implement the report in this project.
++ With those files as input, create a pipeline.
++ Let's take the second option and implement it.
++ Use our existing chart module and generate the workflow.
++ Create a new pipeline with the approved components.
++ Based on the discussion, please write the workflow now.
++ Sounds good, set that up in the project.
++ We've got all the files now, so make it.
++ Please go ahead with the implementation.
++ I'd like the workflow created now.
++ Let's use a local table, build a workflow for that.
++ Put together a workflow that counts the events.
++ Use exactly those two modules for the implementation.
++ Write the pipeline you proposed.
++ Please implement the changes we agreed on.
++ Great, let's build this now.
++ Please program that into the workflow.
++ Then generate it with the original library.
++ Using that configuration, create the script please.
++ Yes, build that version in the workspace.
++ Please make the change you described.
++ Let's do it. Write the code now.
++ I'd prefer the second version, implement it instead.
++ Actually, can you replace this step with ours?
++ In the new workflow, use the modules from the project.
++ Reuse this formatting helper in the pipeline.
++ Take the existing module and connect it to my input.
++ Can you use our project files to create the report?
++ Please bring in the existing step and use it in the new module.
++ Connect the output to the other component.
++ Make the current report use the shared step.
++ Import the two modules into my project.
++ Use the existing step rather than writing a new one.
++ Swap in the version from the shared library.
++ Make the year a configurable input.
++ Change the report date and regenerate the summary.
++ Expose that setting in the project.
++ Please update the workflow so I can change the cutoff.
++ Put the filter after the first step instead.
++ Correct the bug in the file.
++ Update the pipeline with the new list.
++ Save this as an editable parameter.
++ In my project, move the column to the end of the report.
++ Change the order of the columns.
++ Go ahead, add the other view and keep the original.
++ Could you add a second report?
++ Add these inputs to main.nf now.
++ I changed my mind, remove the extra file.
++ Apply those edits in the editor.
++ Please switch to the new input.
++ Let's correct the issue now.
++ Please run the pipeline.
++ Run this version and check the reports.
++ Go ahead with the run.
++ Take this saved file and verify it.
++ Please rerun with the other input table.
++ Now execute the pipeline with the project settings.
++ Check the saved workflow by running it.
++ Test the code with the supplied inputs.
+- How would I create this pipeline?
+- Do you think this change is possible?
+- Could it reuse the existing formatter?
+- Which module should we choose?
+- Do you understand the workflow?
+- Would changing the order affect the result?
+- I have a question about how the steps were connected.
+- Can these modules be used together?
+- Explain how to build a project from these files.
+- I want to discuss a new feature for my workflow.
+- I'm considering writing the code myself.
+- What would the workflow look like?
+- Do you know how to do it?
+- Why were the original outputs lost?
+- Can we use this step instead?
+- Does the pipeline reuse the existing script?
+- Tell me what you would change.
+- Should I implement this change?
+- What is the correct way to run the test?
+- Which data do you need before we start?
+- Do you have access to the project library?
+- What files are in the folder?
+- List the available sources.
+- Show me what the last verification said.
+- Are there any problems with this workflow?
+- Tell me if changing the file could help.
+- Use this information only for our discussion.
+- Explain the plan before editing.
+- Don't create the module.
+- Please do not touch the files.
+- No edits yet, just look at the results.
+- Can you describe how to generate it without executing it?
+- I want to know whether we can use this.
+- I'm not asking you to implement the proposal.
+- Write a summary of the pipeline.
+- Make a list of the options.
+- Could you review my code?
+- What's the reason for the repeated calls?
+- If I say create the workflow what happens?
+- Would you change anything about it?
+- Could you give me an example?
+- Don't run anything.
+- I'll decide whether to build it another day.
+- If we were to add a column, would the report change?
+- What happens when we run the project?
+- I don't have the required table, why isn't that possible?
+- Can you check whether these steps are compatible?
+- Which parameter controls the behavior?
+- What do you mean by run?
+- Can we discuss the proposed edit?
+- How would the result change for another input?
+- The data comes from two visits.
+- Yesterday we made a new workflow.
+- That was the wrong decision.
+- Good idea.
+- Perhaps later.
+- It doesn't work.
+- Show me the differences.
+- I'm interested in the first approach.
+- Thanks, that's helpful.
+- Is the project ready?
+- This is my current setting.
+- I need to check my input before proceeding.

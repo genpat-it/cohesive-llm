@@ -107,7 +107,7 @@ The benchmark uses selected final histories, with synthetic fixtures and tool su
 
 ## 2. Architecture
 
-Auto selects the tools available for each message. Both paths use the configured model through Pi. The figure shows the self-hosted setup from the PipaBio paper.
+Auto selects the tools available for each message. Both paths use the configured model through Pi. For local installations, a [small CPU model](docs/auto-routing.md) helps Auto recognize follow-up requests. Studio prepares the requested components when coding starts. The figure shows the self-hosted setup from the PipaBio paper.
 
 ![Automatic selection of read-only discussion and workflow tools in Studio](docs/figures/auto-routing.png)
 
@@ -192,6 +192,7 @@ mkdir -p data/public
 python3 scripts/install-tools.py
 python3 scripts/install-parser.py
 python3 scripts/install_nextflow_graph.py
+python3 scripts/install-studio-router.py
 npm run dev:demo
 ```
 

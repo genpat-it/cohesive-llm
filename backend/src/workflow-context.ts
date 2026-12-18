@@ -25,6 +25,7 @@ export interface ContextRequest {
 export interface WorkflowContextOptions {
  cwd:string;state:string;publicSources:string;version:string;parser:SyntaxParser;
  requests?:string[];
+ studioAuthoringContext?:{discussion:readonly string[];requireEntry?:boolean};
  kev?:KevRepairSelector;
  repairRequests?:()=>Promise<readonly string[]>;
  focusedFileBatch?:boolean;
@@ -48,8 +49,8 @@ interface DraftComponent {
  outputBindings?:Array<{emit:string;binding:string;source:{line:number;declaration:string}}>;
 }
 interface DraftHandoff {
- entry:string;
- paramsFile:string;
+ entry?:string;
+ paramsFile?:string;
  copyItems:Array<{source:string;destination:string}>;
  components:DraftComponent[];
  unresolvedComponents?:Array<{symbol:string;lookup:{tool:string}&ContextRequest}>;
@@ -61,6 +62,7 @@ export interface StagedCallerInclude {
  nextAction:string;
 }
 export interface WorkflowContextPacket {
+ studioSources?:{previous:string[];libraries:string[];candidates:string[];symbols:string[];previews?:{path:string;text:string;partial:boolean}[]};
  draft?:DraftHandoff;
  partialDraft?:DraftHandoff;
  pendingInclude?:{detail:string;nextAction:string;copyItems:Array<{source:string;destination:string;sha256:string}>};
@@ -258,6 +260,62 @@ function focusedFileAnswers(view:WorkflowContextPacket,answers:FileAnswer[],budg
  return result;
 }
 
+/** Studio can follow a discussion with "implement that". Preserve the user's
+ * words as context, never append them to the executable request ledger. */
+function studioSourcePlan(request:string,discussion:readonly string[],libraries:string[]){
+ const authorize=/\b(?:write|implement|create|build|develop|assemble|compose|generate|make|import|add|include|reuse|integrate|stage|use|wire|connect|adapt|modify|update|edit|go ahead|proceed|do (?:it|that))\b/i;
+ const supersedes=/\b(?:instead|rather than|replace|forget|ignore|different|another|start over|from scratch|without|avoid|except|never|no|not|don['’]t)\b/i;
+ const ambiguous=/\b(?:or|either|optionally|alternative|maybe|suppose|what if|read.only)\b/i;
+ const continuation=/\b(?:it|that|this|these|those|them|above|discussed|as suggested|as planned|go ahead|proceed)\b/i;
+ const named=(text:string)=>libraries.filter(name=>new RegExp('\\b'+escaped(name)+'\\b','i').test(text));
+ if(!authorize.test(request))return;
+ const recent=continuation.test(request)&&!supersedes.test(request)?
+  discussion.slice(-3).map(text=>text.trim()).filter(Boolean):[];
+ // An excerpt may omit a later restriction. Use it for context only.
+ const previous=recent.map(text=>text.length>1200?text.slice(0,1190)+' [excerpt]':text);
+ const latest=(recent.at(-1)?.length??0)<=1200?recent.at(-1)??'':'';
+ // In "use B instead of A", A is neither a lookup target nor a dependency.
+ const selected=request.split(/\b(?:instead of|rather than)\b/i,1)[0].replace(/\binstead\b/ig,'');
+ if(/\b(?:never|avoid|without|except|not|don['’]t)\b/i.test(selected))return;
+ const current=named(selected);
+ const confirms=!!latest&&!current.length&&request.length<160&&
+  /^(?:(?:yes|sure|ok(?:ay)?|please|now|then|great|go ahead(?: and)?)[,.! ]+)*(?:(?:implement|build|make|create|write|generate|do|use|reuse|import)\s+(?:it|that|this|them|those|these)(?:\s+(?:workflow|pipeline|module|steps?|components?))?|go ahead|proceed)(?:\s+(?:please|now|in (?:my|this|the) project))?[.!, ]*$/i.test(request.trim());
+ // A clarifying question can intervene between naming a library and the
+ // implementation request. Recover the recent library for discovery only.
+ let prior:string[]=[];
+ for(const text of recent.slice().reverse()){
+  if(supersedes.test(text)||text.length>1200)break;
+  prior=named(text);
+  if(prior.length)break;
+ }
+ const scope=current.length?current:prior;
+ const library=scope.length===1?scope[0]:undefined;
+ // A follow-up may refer to a proposed use. A mere question about a tool,
+ // quoted example, or ambiguous list of alternatives never authorizes a copy.
+ const proposed=/\b(?:(?:can|could|should|would|may) (?:we|you|i) (?:use|reuse|import|include)|(?:i|we) (?:want|need|plan) to (?:use|reuse|import|include))\b/i;
+ const basis=confirms&&proposed.test(latest)&&(!prior.length||named(latest).length)?latest:selected;
+ // The benchmark hint parser also collects capitalized words later in a
+ // clause. In ordinary prose those can be data values, e.g. "for Rome and
+ // Bari". For automatic staging require a name in a component position.
+ const namedComponents=new Set<string>();
+ const libraryTokens=libraries.length?'(?:'+libraries.map(escaped).join('|')+')\\s+':'';
+ const directive=new RegExp('\\b(?:use|reuse|using|import|include|with|via|stage|integrate|connect|wire|from)\\s+(?:the\\s+)?(?:'+libraryTokens+')?(?:(?:library\\s+)?(?:modules?|steps?|components?|process(?:es)?|workflows?)\\s*:?\\s+)?','gi');
+ for(const match of basis.matchAll(directive)){
+  const tail=basis.slice(match.index!+match[0].length);
+  // Only consecutive names belong to this list. Stop at explanatory prose.
+  const list=tail.match(/^\x60?[A-Za-z_][\w-]*\x60?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)\x60?[A-Za-z_][\w-]*\x60?)*/i)?.[0];
+  for(const name of list?.match(/[A-Za-z_][\w-]*/g)??[])namedComponents.add(name);
+ }
+ const hints=sourceHints([basis],libraries).filter(hint=>
+  !/^(?:modules?|steps?|components?|tools?|repositories|functions?|workflows?)$/i.test(hint.query)&&
+  (hint.exact||namedComponents.has(hint.query)&&(hint.required||/^(?:step_|module_|[A-Z][A-Z0-9]*_)/.test(hint.query))));
+ if(!scope.length&&!previous.length&&!hints.length)return;
+ const explicit=!ambiguous.test(basis)&&!supersedes.test(basis)&&scope.length<=1&&
+  !/(?:^|\n)\s*(?:\x60\x60\x60|~~~|>)|"[^"]+"|‘[^’]+’|“[^”]+”|(?:^|\s)'[^']+'|\x60[^\x60]*\s[^\x60]*\x60/.test(basis)&&
+  /\b(?:use|reuse|using|import|include|with|via|stage|from|integrate|connect|wire)\b/i.test(basis);
+ return {previous,scope:scope.slice(0,3),hints:explicit?hints.filter(hint=>hint.query.length<=128).map(hint=>({...hint,library:hint.library??library,required:true,exact:true})):[]};
+}
+
 const escaped=(text:string)=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** Only explicit component spellings initiate discovery; ordinary scientific prose does not. */
 function sourceHints(requests:string[],libraries:string[]){
@@ -444,12 +502,13 @@ export class WorkflowContext {
   try{
    const libraries=await inspectSources(this.options.cwd,{reference:true},this.options.publicSources);packet.items.push({kind:'reference_libraries',...libraries});packet.fullEvidence.push({kind:'reference_libraries',reference:true,result:libraries});
    const {components,missingRequired}=await this.prepareReferences(libraries.libraries??[],packet,signal);
-   if(this.options.focusedFileBatch&&!names.has('main.nf')&&names.has('params.json')&&components.length){
+   const studio=this.options.studioAuthoringContext;
+   if(!names.has('main.nf')&&components.length&&(studio?!inventory.partial:this.options.focusedFileBatch&&names.has('params.json'))){
     const files=[...new Set(components.flatMap(item=>item.files))];
-    const draft:DraftHandoff={entry:'main.nf',paramsFile:'params.json',copyItems:files.map(path=>({source:path,destination:path})),components:components.map(item=>item.component),
+    const draft:DraftHandoff={...(!studio||studio.requireEntry?{entry:'main.nf'}:{}),...(names.has('params.json')?{paramsFile:'params.json'}:{}),copyItems:files.map(path=>({source:path,destination:path})),components:components.map(item=>item.component),
      ...(missingRequired.length?{unresolvedComponents:missingRequired}:{})};
     if(JSON.stringify(draft).length>2300)draft.components=draft.components.map(({outputBindings,...component})=>component);
-    if(JSON.stringify(draft).length<=(components.length>3?7200:2300)){
+    if(JSON.stringify(draft).length<=(studio||components.length>3?7200:2300)){
      if(missingRequired.length)packet.partialDraft=draft;
      else packet.draft=draft;
     }
@@ -528,6 +587,34 @@ export class WorkflowContext {
   if(paths.length>1)packet.unknowns.push(`Multiple public snapshots contain the named repository. Preparation selected ${paths[0]} in path order; other snapshots remain available by path.`);
   return paths[0];
  }
+ private async studioCandidates(libraries:string[],text:string,packet:WorkflowContextPacket,signal?:AbortSignal){
+  const words=new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter(word=>word.length>2));
+  const score=(path:string)=>posix.basename(path,'.nf').toLowerCase().split(/[^a-z0-9]+/)
+   .filter(word=>words.has(word)).length;
+  const paths:string[]=[];
+  // Bounded discovery is only a starting point for the model. Never copy a
+  // ranked search result unless the requested declaration resolves uniquely.
+  for(const library of libraries){
+   const queue=[library];
+   for(let index=0;index<queue.length&&index<6;index++){
+    cancelled(signal);
+    const request={reference:true,library,path:queue[index]};
+    const result=await inspectSources(this.options.cwd,request,this.options.publicSources);
+    packet.fullEvidence.push({kind:'component_inventory',request,reference:true,result});
+    for(const entry of result.entries??[]){
+     if(entry.type==='file'&&entry.path.endsWith('.nf'))paths.push(entry.path);
+     else if(entry.type==='directory'&&queue.length<100)queue.push(entry.path);
+    }
+    if(!index){
+     const rank=(path:string)=>2*score(path)+Number(/\/(?:steps|modules|workflows)$/.test(path));
+     const children=queue.splice(1);
+     queue.push(...children.sort((a,b)=>rank(b)-rank(a)));
+    }
+   }
+  }
+  return paths.sort((a,b)=>score(b)-score(a)||a.localeCompare(b)).filter(path=>path.length<=150).slice(0,10);
+ }
+
  private async prepareReferences(libraries:string[],packet:WorkflowContextPacket,signal?:AbortSignal){
   const requests=this.options.requests??[];
   const repository=await this.requestedRepository(libraries,packet);
@@ -535,12 +622,33 @@ export class WorkflowContext {
   const bundle=repository?.split('/')[0];
   const authoredNames=new Set(requestedWorkflowInterfaces(requests).map(item=>item.name.toLowerCase()));
   for(const request of requests)for(const match of request.matchAll(/\bfrom\s+[`]?([A-Za-z_]\w*)[`]?\s+taking\b/gi))authoredNames.add(match[1].toLowerCase());
-  const hints=sourceHints(requests,repositoryName?[...libraries,repositoryName]:libraries)
+  const names=repositoryName?[...libraries,repositoryName]:libraries;
+  const studio=this.options.studioAuthoringContext;
+  const plan=studio&&studioSourcePlan(requests.at(-1)??'',studio.discussion,names);
+  const hints=(studio?plan?.hints??[]:sourceHints(requests,names))
    .filter(hint=>!authoredNames.has(hint.query.toLowerCase()))
    .map(hint=>hint.library===repositoryName?{...hint,library:bundle}:hint),selected=new Map<string,boolean>();
   const components:Array<{component:DraftComponent;files:string[]}>=[];
   const resolvedImplementations=new Map<string,Set<string>>();
-  const required=this.options.focusedFileBatch?hints.filter(hint=>hint.required):[];
+  if(plan){
+   const scoped=plan.scope.map(name=>name===repositoryName?bundle!:name);
+   packet.studioSources={previous:plan.previous,libraries:scoped,candidates:[],symbols:hints.map(h=>h.query).slice(0,8)};
+   if(!hints.length&&scoped.length){
+    const candidates=await this.studioCandidates(scoped,[...plan.previous,...requests].join(' '),packet,signal);
+    packet.studioSources.candidates=candidates;
+    packet.studioSources.previews=[];
+    // Show a few source excerpts immediately. A candidate is never consent
+    // to copy a particular file. Keep the rest discoverable by exact path.
+    for(const path of candidates.slice(0,3)){
+     cancelled(signal);
+     try{
+      const file=await this.source(path,true,packet);
+      packet.studioSources.previews.push({path,text:file.text.slice(0,900),partial:file.text.length>900});
+     }catch{packet.unknowns.push('Could not preview candidate '+path);}
+    }
+   }
+  }
+  const required=this.options.focusedFileBatch||studio?hints.filter(hint=>hint.required):[];
   const chosen=required.length?required.slice(0,8):hints.slice(0,2);
   const missingRequired=new Set(required.map(hint=>hint.query));
   if(hints.length>chosen.length){
@@ -619,13 +727,14 @@ export class WorkflowContext {
   const processDefinition=(result.definitions??[]).find((d:any)=>d.type==='process_definition'&&d.name===symbol&&!d.hasError);
   const callsIn=(d:any)=>(result.calls??[]).filter((call:any)=>!call.hasError&&call.startByte>=d.startByte&&call.endByte<=d.endByte);
   const wrapped=wrapper&&entry&&(wrapper.name===symbol||callsIn(wrapper).some((call:any)=>call.function===symbol));
-  const declaration=wrapped?wrapper:processDefinition;
+  const standalone=this.options.studioAuthoringContext&&!wrapped&&workflows.find((d:any)=>d.name===symbol);
+  const declaration=wrapped?wrapper:standalone||processDefinition;
   if(!declaration)return;
   const caller=wrapped?executableCaller(file,{...result,calls:callsIn(entry)},declaration.name,true):undefined;
-  const takes=declaration.sections.find((s:any)=>s.type===(wrapped?'take_section':'input_section'))?.text?.trim()??'';
-  const output=declaration.sections.find((s:any)=>s.type===(wrapped?'emit_section':'output_section'));
+  const takes=declaration.sections.find((s:any)=>s.type===(wrapped||standalone?'take_section':'input_section'))?.text?.trim()??'';
+  const output=declaration.sections.find((s:any)=>s.type===(wrapped||standalone?'emit_section':'output_section'));
   let emits=output?.text?.trim()??'';
-  if(!wrapped&&emits.length>420){
+  if(!wrapped&&!standalone&&emits.length>420){
    const wanted=new Set((this.options.requests??[]).flatMap(request=>[...request.matchAll(new RegExp(`\\b${escaped(symbol)}\\.out\\.([A-Za-z_]\\w*)\\b`,'g'))].map(match=>match[1])));
    const selected=(output?.entries??[]).filter((entry:{port?:string})=>entry.port&&wanted.has(entry.port));
    if(wanted.size&&selected.length===wanted.size&&new Set(selected.map((entry:{port?:string})=>entry.port)).size===wanted.size){
@@ -663,10 +772,10 @@ export class WorkflowContext {
    if(packet.unknowns.length!==before)return;
    pending.push(...children);
   }
-  const outputBindings=wrapped?directOutputBindings(file.text,result,declaration):[];
+  const outputBindings=wrapped||standalone?directOutputBindings(file.text,result,declaration):[];
   const component:DraftComponent={path:file.path,sha256:file.sha256,workflow:declaration.name,takes,emits,entryHelpers,
-   ...(caller?{publicCaller:caller.expression}:{declarationKind:'process'}),...(outputBindings.length?{outputBindings}:{})};
-  const implementedProcesses:string[]=wrapped?(result.definitions??[]).filter((definition:any)=>
+   ...(caller?{publicCaller:caller.expression}:standalone?{}:{declarationKind:'process'}),...(outputBindings.length?{outputBindings}:{})};
+  const implementedProcesses:string[]=wrapped||standalone?(result.definitions??[]).filter((definition:any)=>
    definition.type==='process_definition'&&!definition.hasError&&callsIn(declaration).some((call:any)=>
     !call.receiver&&!call.possibleLocalBinding&&call.function===definition.name)).map((definition:any)=>definition.name):[declaration.name];
   return {component,files:[...sources],implementedProcesses};

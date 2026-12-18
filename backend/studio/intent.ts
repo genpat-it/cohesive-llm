@@ -1,3 +1,4 @@
+import type {IntentScore} from './semantic-router.ts';
 import {actionFeatures} from './auto-features.ts';
 import {decideAction} from './auto-decision.ts';
 
@@ -22,6 +23,10 @@ const execute = /^(?:run|re-?run|execute|compile|test|validate|verify)\b/;
 const lead = /^(?:please|now|then|ok(?:ay)?|yes|go ahead and|(?:can|could|will|would) you|help me|i (?:want|need) you to|i'd like you to|let's)[, ]+/;
 const restriction = /\b(?:read[- ]only|discussion[- ]only|(?:just|only|first) (?:explain|discuss|describe|review|tell me)|no (?:new |file |source |project )?(?:code|coding|changes?|edits?|editing|writing|execution|implementation|runs?|running|commands?|scripts?)|(?:leave|keep) (?:the |my )?(?:project|files?|source|workflow) (?:alone|unchanged|untouched|as is)|(?:before|prior to) (?:you )?(?:running|editing|writing|implementing|changing|executing)|not (?:yet|now)|hold off)\b/;
 const negatedAction = /\b(?:do not|don't|never|avoid|without|not asking (?:you )?to)\b(?:[.!?]|$|[^.!?\n]{0,40}\b(?:writ\w*|cod\w*|edit\w*|chang\w*|modif\w*|creat\w*|generat\w*|build\w*|implement\w*|run\w*|execut\w*|touch\w*|sav\w*|fix\w*|patch\w*|appl\w*|test\w*|updat\w*|start\w*)\b)/;
+// A guard applies across the full message, even if an earlier clause
+// contains a perfectly good command. It also precedes semantic inference.
+const futureAction = /\b(?:later(?: on)?(?=[.,!?]|$)|maybe later|at some point|some day|someday|wait for|for (?:now|today) (?:just|only|i only)|only (?:need|want) (?:a |an )?(?:quick )?(?:outline|plan|explanation|advice)|don't act|do not act|not (?:ready|authorizing|requesting)|just (?:consider|thinking)|before (?:making|applying) (?:a |any |the )?(?:change|edit)s?)\b/;
+const postponed = /\b(?:once (?:i|we) (?:say|approve|confirm)|(?:before|until) (?:i|we) (?:say|agree|confirm|approve)|(?:do not|don't|never) (?:do|perform|take|make) (?:any )?(?:work|actions?|anything|edits?|changes?)|wait (?:until|for)|(?:ask(?: me)?|explain|review|discuss) first|after (?:i|we) (?:confirm|agree|decide|approve)|(?:pending|until) (?:my |our )?(?:approval|confirmation)|before (?:i|we) (?:confirm|decide|approve)|(?:not|don't) (?:do (?:it|anything)|proceed|make (?:any )?(?:edits?|changes?)|alter (?:the |my )?(?:files?|project))|do nothing|(?:for|as) (?:a )?(?:discussion|hypothetical)|no (?:file |project )?(?:modifications?|alterations?)|hypothetically|suppose (?:we|i|you)|(?:only|just) (?:answer|advise|analyze|inspect)|(?:discuss|explain|review) only)\b/;
 const referringBack = /^(?:it|this|that|(?:the |this |that )?(?:plan|change|proposal|fix))(?:[.!?,]|$| (?:now|please|in|using|with|for|as|to|and)\b)/;
 
 // A coding request need not be a request for an executable root workflow.
@@ -64,7 +69,7 @@ export function routeScientistMessage(text: string, previousUserTurns: readonly 
   const request = prose(text);
   // The staged controller can both mutate files and run checks. An express
   // restriction on either takes precedence over an apparent action verb.
-  if (restriction.test(request) || negatedAction.test(request)) {
+  if (restriction.test(request) || negatedAction.test(request) || postponed.test(request) || futureAction.test(request)) {
     return {mode: 'discussion', reason: 'Read-only guidance requested'};
   }
   const allowFallback = !deferred.test(request);
@@ -86,8 +91,65 @@ export function routeScientistMessage(text: string, previousUserTurns: readonly 
     }
     if (referringBack.test(target)) {
       const subject = previousUserTurns.map(prose).reverse().find(turn => workflow.test(turn));
-      if (subject) return {mode: 'coding', entry: entryIntent(action,subject,request), reason: 'Explicit action on the workflow under discussion'};
+      if (subject) return {mode: 'coding', entry: entryIntent(action,workflowSubject(subject),request), reason: 'Explicit action on the workflow under discussion'};
     }
   }
   return fallback ?? {mode: 'discussion', reason: 'No explicit workflow action requested'};
+}
+
+// A preamble may mention input files before naming the actual deliverable.
+function workflowSubject(text: string) {
+  return text.match(/\b(?:create|build|write|generate|implement|develop|construct)\s+((?:(?:a|an|the|new|named|nextflow|dsl2)\s+)*(?:workflow|pipeline|module|process)\b.*)/)?.[1] ?? text;
+}
+
+const extraVerb = /^(?:use|pull|turn|import|reuse|include|connect|swap|bring|regenerate|put together|put|implement|code|integrate|wire|rebuild|rerun|save)\b/;
+const indirect = /^(?:i (?:need|want|would like)|i'd like) (?:a |an |the |this |my )?(?:new )?(?:nextflow )?(?:workflow|pipeline|module|script|report|change)\b/;
+const uncertain = /\b(?:if|would (?:it|this|that|we|i)|whether|maybe|later|might|could (?:we|i|it)|can (?:it|i|we)|tell me|possible|suggest|help me understand|want to know|how to|hypothetically|for example|what happens|proposal|advice|plan for|instead of editing|without (?:writing|changing|running))\b/;
+
+// The score can resolve a candidate instruction. It cannot grant an action
+// just because an earlier request or a quoted example mentions one.
+export async function routeStudioTurn(text:string, history:readonly string[], score:IntentScore,
+  libraries:readonly string[]=[]):Promise<ScientistRoute> {
+  const direct=routeScientistMessage(text,history);
+  if(direct.mode==='coding'||direct.reason==='Read-only guidance requested')return direct;
+  const request=prose(text);
+  // For a mixed request such as "I have these files, create a workflow.
+  // ... and tell me what it produced", the second sentence asks for a
+  // report. Do not let it erase the explicit action in the first sentence.
+  // Restrictions, deferrals and hypothetical language still apply globally.
+  const first=request.split(/(?:[.!?;]\s+|\n+)/,1)[0];
+  const deliverable=first.match(/,\s+(?:please\s+)?((?:create|build|write|generate|implement|develop|construct)\s+(?:(?:a|an|the|new|nextflow|dsl2)\s+)*(?:workflow|pipeline))\b/);
+  const review=deliverable?first+' '+request.slice(first.length).replace(/\btell me\b/g,''):request;
+  if(deferred.test(review)||uncertain.test(review)||commentary.test((deliverable?first:request).replace(/\b(?:generate|regenerate|build|create) (?:the |a )?summary (?:in|for|from)\b/g,''))||
+    /^(?:why|how|where|when|which|what|is|are|should|does|do you|would it|may i|explain|list|describe|review|discuss)\b/.test(request))return direct;
+  const prior=history.slice(-8).map(prose).reverse();
+  const previous=prior.find(t=>workflow.test(t)) ?? prior.find(t=>editable.test(t));
+  let candidate:ScientistRoute | undefined;
+  for(const sentence of request.split(/(?:[.!?;]\s+|\n+|,\s+|\s+(?:and then|so|then)\s+)/)){
+    let action=sentence.trim().replace(/^(?:so|alright|great|sure|fine|actually|instead|sounds good)\s+/,'');
+    while(lead.test(action))action=action.replace(lead,'');
+    if(!action || /^(?:make sure|make sense|run (?:me |us )?through|update me|verify that|check whether)\b/.test(action))continue;
+    if (/^(?:import|reuse|include)\b/.test(action) && !/\b(?:into|using|from)\b/.test(action)) continue;
+    const target=action.replace(/^\S+\s*/, '');
+    const current=workflow.test(target)||editable.test(target)||
+      (/\b(?:configurable|editable|adjustable|as a parameter|into a parameter)\b/.test(target) &&
+       /\b(?:folder|directory|path|row|rows|threshold|output|value)\b/.test(target))||
+      (!!previous && edit.test(action) && /\b(?:selection|setting|formatter|format|delimiter|threshold)\b/.test(target));
+    const back=!!previous && (referringBack.test(target)||/^(?:these|those|them|that (?:one|version|here)|it here|the (?:changes?|(?:first|second|last) (?:option|fix|proposal)))\b/.test(target));
+    if(!current && !back && !indirect.test(action))continue;
+    if(!creation.test(action)&&!edit.test(action)&&!execute.test(action)&&!extraVerb.test(action)&&!indirect.test(action))continue;
+    const subject=workflowSubject(back && !current ? previous! : action);
+    const kind=indirect.test(action)||action.startsWith('put together ')?'create':action;
+    const entry=entryIntent(kind,subject,request);
+    candidate={mode:'coding',entry,reason:'Local MiniLM: workflow action requested'};
+    break;
+  }
+  if(!candidate)return direct;
+  // Normalize only names of installed libraries in the classifier input.
+  // Never rewrite the request that reaches the worker.
+  const known=new Set(libraries.map(s=>s.toLowerCase()));
+  const input=deliverable&&candidate.entry==='create'?first:request;
+  const normalized=input.replace(/[\w-]+/g,word=>known.has(word)?'the shared library':word);
+  const confidence=await score(normalized);
+  return confidence!==null && confidence>=0.58 ? candidate : direct;
 }
