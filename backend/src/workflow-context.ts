@@ -554,9 +554,25 @@ export class WorkflowContext {
   }
   if(missing)packet.unknowns.push(entry+' does not exist yet; create an ordinary editable draft.');
   if(missing&&studio?.requireEntry)await this.previewProjectFiles(packet,signal);
-  if(missing)for(const idiom of starterIdioms){
-   const documentation=[];for(const symbol of idiom.symbols){const page=await readNextflowSymbol(this.options.version,symbol,this.options.docsRoot);if(page.status==='PASS')documentation.push({symbol,version:page.version,path:page.path,sha256:page.sha256,startLine:page.startLine,source:page.source});}
-   if(documentation.length===idiom.symbols.length)packet.items.push({kind:'starter_idiom',id:idiom.id,code:idiom.code,documentation,scope:'Small public DSL2 teaching example; adapt only when relevant to the scientist request. This does not prescribe additional outputs or certify the candidate.'});
+  if(missing){
+   // The four bundled documentation lookups are independent of project
+   // contents. Keep the same order and checksum checks under parallel I/O.
+   const loadExample=async(idiom:typeof starterIdioms[number])=>{
+    const documentation=[];
+    for(const symbol of idiom.symbols){
+     cancelled(signal);
+     const page=await readNextflowSymbol(this.options.version,symbol,this.options.docsRoot);
+     if(page.status==='PASS')documentation.push({symbol,version:page.version,path:page.path,sha256:page.sha256,startLine:page.startLine,source:page.source});
+    }
+    if(documentation.length===idiom.symbols.length)return {kind:'starter_idiom',id:idiom.id,code:idiom.code,documentation,scope:'Small public DSL2 teaching example; adapt only when relevant to the scientist request. This does not prescribe additional outputs or certify the candidate.'};
+   };
+   if(studio){
+    const examples=await Promise.all(starterIdioms.map(loadExample));
+    for(const item of examples)if(item)packet.items.push(item);
+   }else for(const idiom of starterIdioms){
+    const item=await loadExample(idiom);
+    if(item)packet.items.push(item);
+   }
   }
 
   try{

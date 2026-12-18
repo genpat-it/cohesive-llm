@@ -12,6 +12,12 @@ export async function safePath(root:string,path:string){const result=lexicalPath
 export const isWorkspaceChange=(error:unknown)=>['ENOENT','EISDIR','ENOTDIR','ESTALE'].includes((error as NodeJS.ErrnoException)?.code??'');
 /** Discard the whole partial inventory or hash before retrying concurrent edits. */
 export async function retryWorkspaceRead<T>(read:()=>Promise<T>){try{return await read();}catch(error){if(!isWorkspaceChange(error))throw error;return read();}}
+// The Studio startup probe only needs a root filename. Match the directory
+// entry exactly, including on case-insensitive hosts, and ignore symlinks.
+export async function rootParameterFile(root:string){
+ const entries=await readdir(root,{withFileTypes:true});
+ return entries.some(e=>e.name==='params.json'&&e.isFile())?'params.json':undefined;
+}
 export async function files(root:string,prefix=''):Promise<FileEntry[]>{return retryWorkspaceRead(async()=>{
  const output:FileEntry[]=[];
  async function walk(dir:string,rel:string){

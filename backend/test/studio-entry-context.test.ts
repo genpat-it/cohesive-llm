@@ -1,10 +1,11 @@
 import test,{type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {ROOT} from '../src/config.ts';
+import {rootParameterFile} from '../src/files.ts';
 import {createWorkflowContext} from '../src/workflow-context.ts';
 import {WorkflowKnowledge} from '../src/knowledge-graph.ts';
 
@@ -112,4 +113,25 @@ test('Knowledge waits for the selected draft and never reuses observations acros
  const primary=manager();
  await primary.initialize();
  assert.equal(await primary.needsObservation(),true);
+});
+
+test('Studio detects only a regular root parameter file and rechecks on each turn',async t=>{
+ const {cwd}=await fixture(t);
+ const target=join(cwd,'params.json');
+ await writeFile(join(cwd,'steps/params.json'),'{}');
+ await symlink('steps/params.json',target);
+ assert.equal(await rootParameterFile(cwd),undefined);
+ await rm(target);
+ assert.equal(await rootParameterFile(cwd),undefined);
+ await writeFile(target,'{}');
+ assert.equal(await rootParameterFile(cwd),'params.json');
+});
+
+test('parallel Studio documentation reads preserve the sequential starter examples',async t=>{
+ const {context,options}=await fixture(t);
+ const local=context('Display a list of labels.');
+ const control=createWorkflowContext({...options,entry:'workflow.nf',requests:['Display a list of labels.']});
+ t.after(()=>{local.close();control.close();});
+ const [live,baseline]=await Promise.all([local.prepare(),control.prepare()]);
+ assert.deepEqual(live.items.filter(item=>item.kind==='starter_idiom'),baseline.items.filter(item=>item.kind==='starter_idiom'));
 });

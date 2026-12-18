@@ -94,7 +94,9 @@ export class ToolProgress {
    const repeatedDraftEvidence=draftEvidenceTool&&result.details?.workflowDraftEvidenceRepeatKey;
    if(draftEvidenceTool&&!repeatedDraftEvidence)continue;
    const probe=literalProbeObservation(call,result,!!this.cwd);
-   const read=this.cwd&&call.name==='read'&&typeof call.arguments?.path==='string'?{path:resolve(this.cwd,call.arguments.path)}:undefined;
+   const read=this.cwd&&call.name==='read'&&typeof call.arguments?.path==='string'?{
+    path:resolve(this.cwd,call.arguments.path),...(this.studio?{offset:call.arguments.offset??1}:{}),
+   }:undefined;
    const capture=this.cwd?transientCaptureArgs(call):undefined;
    const graphEvidence=call.name==='inspect_workflow_context'?result.details?.sourceEvidenceIdentity:undefined;
    const coordinated=call.name==='verify_workflow'?{status:result.details?.status,execution:result.details?.execution&&{status:result.details.execution.status,mode:result.details.execution.mode,findings:result.details.execution.findings},checks:result.details?.checks,coverage:result.details?.coverage}:undefined;

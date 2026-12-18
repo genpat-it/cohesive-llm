@@ -80,20 +80,25 @@ esac
   return response.json();
  }
  const by=(kind:string)=>events.filter(e=>e.kind===kind).map(e=>e.data);
- return {cwd,state,send,by,packets,session:async()=>(await app.inject({method:'GET',url,headers})).json()};
+ return {cwd,state,send,by,packets,events,session:async()=>(await app.inject({method:'GET',url,headers})).json()};
 }
 
 test('Studio checks the first separate draft, then edits, reopens and manually checks the same entry',async t=>{
- const {cwd,state,send,by,packets,session}=await setup(t);
+ const {cwd,state,send,by,packets,events,session}=await setup(t);
  const root=new WorkflowIntentLedger({state});
  await root.appendRequest('Keep the original workflow unchanged.');
  const job=await send('messages',{controllerMode:'auto',text:create},[{name:'write_main_workflow',args:{content:draft}}]);
  assert.equal(job.workflowEntry,entry);
+ assert.deepEqual(events.filter(e=>['context_prepared','studio_draft_context','first_entry_contract'].includes(e.kind))
+  .map(e=>e.data.phase??e.kind),['context_prepared','studio_draft_context','REQUESTED','SAVED']);
  assert.deepEqual(packets[0].tools.map((f:any)=>f.function.name),['write_main_workflow']);
  assert.equal(packets[0].tool_choice.function.name,'write_main_workflow');
  assert.match(JSON.stringify(packets[0].messages),/workflow-2\.nf/);
  assert.equal(await readFile(join(cwd,entry),'utf8'),draft);
  assert.equal(by('draft_saved')[0].path,entry);
+ const inspected=by('studio_draft_inspection')[0];
+ assert.equal(inspected?.sha256,by('draft_saved')[0].sha256);
+ assert.ok(inspected.imports===null||inspected.imports===0);
  assert.deepEqual(by('first_entry_contract').map(e=>[e.phase,e.path]),[['REQUESTED',entry],['SAVED',entry]]);
  assert.equal(by('automatic_workflow_check')[0].cause,'first_draft');
  const check=()=>{
@@ -151,4 +156,85 @@ test('consecutive identical reads redirect earlier in Studio only and reset on a
  assert.equal(live.observe('b',turn)?.repeats,2);
  assert.equal(headless.observe('b',turn),undefined);
  assert.equal(headless.observe('b',turn)?.repeats,3);
+});
+
+test('Studio pauses before a forced write when local source context is absent beyond the first 100 paths',async t=>{
+ const {cwd,send,by,packets}=await setup(t);
+ await mkdir(join(cwd,'steps'));
+ await Promise.all(Array.from({length:105},(_,i)=>writeFile(join(cwd,'a'+i+'.txt'),'test')));
+ await writeFile(join(cwd,'steps/report.nf'),"// Local project source\n");
+ await send('messages',{controllerMode:'auto',text:'Create a new workflow using steps, print a report of the labels.'},
+  [{name:'write_main_workflow',args:{content:draft}}]);
+ assert.equal(by('first_entry_contract').length,0);
+ assert.equal(by('studio_draft_context')[0]?.files,1);
+ assert.equal(by('studio_draft_context')[0]?.localPreviews,0);
+ assert.equal(by('controller_outcome').at(-1)?.blockingIssue?.code,'PROJECT_CONTEXT_MISSING');
+ const notice=by('assistant').at(-1)?.text;
+ assert.match(notice,/Studio stopped before drafting.*1 Nextflow file in steps.*coding model was never called/);
+ assert.equal(by('studio_draft_context')[0]?.detail,notice);
+ assert.equal(by('controller_outcome').at(-1)?.verificationStatus,'NOT_RUN');
+ assert.equal(packets.length,0);
+ assert.equal(by('native_launch').length,0);
+ await assert.rejects(readFile(join(cwd,entry)),{code:'ENOENT'});
+});
+
+test('the general no-progress stop keeps the last draft and receipt without a separate shell pause',async t=>{
+ const {cwd,send,by}=await setup(t);
+ await send('messages',{controllerMode:'auto',text:create},[
+  {name:'write_main_workflow',args:{content:draft}},
+  ...Array.from({length:6},(_,n)=>({name:'bash',args:{command:'echo red # '+n,timeout:30}}))
+ ]);
+ assert.equal(by('studio_tool_deferred').length,0);
+ assert.equal(by('studio_shell_timeout').length,0);
+ assert.equal(by('native_launch').length,1);
+ assert.equal(by('controller_outcome').at(-1)?.status,'blocked');
+ assert.equal(by('controller_outcome').at(-1)?.verified,false);
+ assert.equal(by('studio_partial_handoff').at(-1)?.reason,'no_progress');
+ assert.equal(by('studio_partial_handoff').at(-1)?.receiptIds?.length,1);
+ assert.match(by('assistant').at(-1)?.text,/no new evidence.*PASS.*No output assertions ran/);
+ assert.equal(await readFile(join(cwd,entry),'utf8'),draft);
+});
+
+test('fresh shell observations continue beyond three calls and a saved change gets a new check',async t=>{
+ const {cwd,send,by}=await setup(t);
+ const probe=(color:string)=>({name:'bash',args:{command:'echo '+color}});
+ await send('messages',{controllerMode:'auto',text:create},[
+  {name:'write_main_workflow',args:{content:draft}},
+  probe('one'),probe('two'),probe('three'),probe('four'),
+  {name:'edit',args:{path:entry,oldText:"'blue'",newText:"'green'"}},
+  probe('five')
+ ]);
+ assert.equal(by('studio_tool_deferred').length,0);
+ assert.equal(by('studio_shell_timeout').length,0);
+ assert.equal(await readFile(join(cwd,entry),'utf8'),draft.replace('blue','green'));
+ assert.deepEqual(by('automatic_workflow_check').map(row=>row.cause),['first_draft','repaired_source']);
+ assert.equal(by('native_launch').length,2);
+});
+
+test('repeated shell output can be followed by a fresh observation and a checked edit',async t=>{
+ const {cwd,send,by,packets}=await setup(t);
+ await send('messages',{controllerMode:'auto',text:create},[
+  {name:'write_main_workflow',args:{content:draft}},
+  ...[1,2,3].map(n=>({name:'bash',args:{command:'echo red # '+n}})),
+  {name:'bash',args:{command:'echo incoming-green',timeout:45}},
+  {name:'edit',args:{path:entry,oldText:"'blue'",newText:"'green'"}},
+ ]);
+ assert.equal(by('studio_tool_deferred').length,0);
+ assert.ok(packets.some(packet=>packet.messages.some((m:any)=>m.role==='tool'&&JSON.stringify(m.content).includes('incoming-green'))));
+ assert.equal(by('studio_partial_handoff').length,0);
+ assert.equal(await readFile(join(cwd,entry),'utf8'),draft.replace('blue','green'));
+ assert.deepEqual(by('automatic_workflow_check').map(row=>row.cause),['first_draft','repaired_source']);
+});
+
+test('inspecting nine distinct pages before editing is allowed',async t=>{
+ const {cwd,send,by}=await setup(t);
+ await writeFile(join(cwd,'labels.txt'),'label\n'.repeat(10));
+ await send('messages',{controllerMode:'auto',text:create},[
+  {name:'write_main_workflow',args:{content:draft}},
+  ...Array.from({length:9},(_,i)=>({name:'read',args:{path:'labels.txt',offset:i+1,limit:1}})),
+  {name:'edit',args:{path:entry,oldText:"'blue'",newText:"'green'"}},
+ ]);
+ assert.equal(by('studio_tool_deferred').length,0);
+ assert.equal(by('studio_partial_handoff').length,0);
+ assert.equal(await readFile(join(cwd,entry),'utf8'),draft.replace('blue','green'));
 });
