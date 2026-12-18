@@ -17,9 +17,15 @@ Cohesive LLM is a self-hosted workspace for discussing, building, and checking N
 
 Follow a real paired-end preprocessing workflow using public *Staphylococcus aureus* read subsets from two sequencing runs. Studio generates the Nextflow source, executes the local fastp and FastQC tools, and lets the scientist follow each accession through its preprocessing and report branches.
 
-[![Full preprocessing graph showing raw QC, trimming, trimmed QC and sample review](docs/screenshots/preprocessing/34-full-preprocessing-diagram.png)](docs/screenshots/preprocessing/34-full-preprocessing-diagram.png)
+**Split view** — chat, saved Nextflow code and the workflow diagram in one workspace. Selecting the review filter highlights the corresponding line in `main.nf`.
 
-[Enlarge the workflow graph](docs/screenshots/preprocessing/graph-detail.png)
+[![Split view with the review filter selected in both source code and the workflow diagram](docs/screenshots/preprocessing/39-split-code-diagram.png)](docs/screenshots/preprocessing/39-split-code-diagram.png)
+
+**Code tab** — browse project files and edit the saved workflow.
+
+[![Code tab with the source, project files and conversation](docs/screenshots/preprocessing/38-code-tab.png)](docs/screenshots/preprocessing/38-code-tab.png)
+
+[Full preprocessing diagram](docs/screenshots/preprocessing/34-full-preprocessing-diagram.png) · [Enlarge the workflow graph](docs/screenshots/preprocessing/graph-detail.png)
 
 | Inspect observed sample outputs | Review a visual edit before applying |
 | --- | --- |
@@ -184,15 +190,21 @@ In a second terminal, run `npm run dev`. Open **http://127.0.0.1:5173** and sign
 
 ### Step 5 — Open a workflow
 
-Zip the contents of `examples/sample-runs` and import them in Studio. In **Workflow**, expand `GROUP_RUNS` to see how three input rows are grouped under two samples.
+Zip the contents of `examples/sample-runs` and import them in Studio. Expand `GROUP_RUNS` to see why three input rows correspond to two samples.
+
+On a wide screen (1360 pixels or more), choose **Split** to see chat, code and the workflow together. Select a step to see its source in the editor. To go from code to diagram, place the cursor on a workflow call and choose **Locate**. Drag either divider or use the arrow keys to resize the panes. Double-click a divider to reset them. On smaller screens, use the **Workflow** and **Code** tabs.
+
+The diagram follows the saved source. Therefore, if you edit the code, save it before applying a visual change or verifying the workflow.
 
 - **Run workflow** shows both samples in the full report and one in the review list.
-- In the visual editor, use **Inputs** to change the minimum from two runs to one. Review and apply the change. The review list now includes both samples. Undo restores the previous setting.
+- In **Edit draft**, open **Inputs** and change the minimum from two runs to one. Review the proposed source and apply the change. Run the workflow again. The review list now includes both samples. Undo restores the previous setting.
 - **Verify current workflow** opens the execution and output findings in **Checks**.
 
 Run `bash scripts/install-izs-sources.sh` if you want to make the pinned IZS modules available for source lookup.
 
 ## 5. Running Automated Verification & Tests
+
+Run `node --import tsx --test frontend/test/workspace-layout.test.ts` from the repository root to check pane sizes, source navigation and diagram placement. These tests run without a model server.
 
 Some source checks use the pinned IZS library.
 

@@ -53,6 +53,8 @@ The new walkthrough uses the real Studio application, Qwen4, public paired-read 
 | 35 | [Second sample in the output evidence](preprocessing/37-full-other-sample.png) |
 | 36 | [Detail crop of the actual fastp summary](preprocessing/fastp-summary-detail.png) |
 | 37 | [Detail crop of the complete subworkflow](preprocessing/graph-detail.png) |
+| 38 | [Code tab with saved source and project files](preprocessing/38-code-tab.png) |
+| 39 | [Split view with the selected workflow filter and source line](preprocessing/39-split-code-diagram.png) |
 
 ## Earlier accession-table demonstration
 
@@ -60,7 +62,7 @@ The remaining screenshots show the earlier metadata-grouping example. The curren
 
 ## Reopened accession example (historical)
 
-The latest development interface includes Split. The existing tab layout is available in both versions. The archived conversation and earlier named-output observations are displayed as recorded; we also repeated the visual parameter edit, undo and native verification on the copied project. No new model response was generated. The fresh native execution passed, with incomplete dependency and requirement coverage shown in Checks.
+These screenshots show the earlier accession project reopened with the Split workspace. The archived conversation and earlier named-output observations are displayed as recorded; we also repeated the visual parameter edit, undo and native verification on the copied project. No new model response was generated. The fresh native execution passed, with incomplete dependency and requirement coverage shown in Checks.
 
 [![Split view and source navigation](current/14-code-to-diagram.png)](current/14-code-to-diagram.png)
 

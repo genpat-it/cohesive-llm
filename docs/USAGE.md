@@ -57,9 +57,9 @@ Continue in the same project and ask for an implementation, for example:
 
 Select **Project tools** in the assistant's check setting and ensure the real tools are available. The demonstration uses fastp 0.23.1 and FastQC 0.12.1, with Nextflow 26.04.6 and the legacy DSL2 parser.
 
-The assistant saves the source and can check the first draft. The recorded turn initially encountered execution failures and then revised the workflow. Open **Code** to see saved source, **Changes** to see changes, and **Workflow** to see the diagram. On wide screens, the **Split** view in the latest development interface displays chat, code and diagram together.
+The assistant saves the source and can check the first draft. The recorded turn initially encountered execution failures and then revised the workflow. Open **Code** to see saved source, **Changes** to see changes, and **Workflow** to see the diagram. On screens of at least 1360 pixels, choose **Split** to display chat, code and the diagram together. Drag the dividers to adjust each pane.
 
-[![The saved code and workflow generated from the request](screenshots/preprocessing/03-generated-workflow.png)](screenshots/preprocessing/03-generated-workflow.png)
+[![The Code tab with the saved preprocessing source and project files](screenshots/preprocessing/38-code-tab.png)](screenshots/preprocessing/38-code-tab.png)
 
 ## 5. Inspect the graph and its connection to the source
 
@@ -69,7 +69,7 @@ Open **Workflow** and use **Overview** or **Diagram**. Expand the SAMPLE QC subw
 
 Use **Expand workspace** and select SAMPLE_QC from the subworkflow selector to inspect the full graph. Use **Open source** when an operation has a source location. In Split view, selecting a step can show its source alongside the graph. Use **Locate** when a cursor position in the saved code can be associated with a diagram step.
 
-[![The selected Fastp operation and corresponding code](screenshots/preprocessing/25-source-navigation.png)](screenshots/preprocessing/25-source-navigation.png)
+[![The selected review filter and corresponding saved source in Split view](screenshots/preprocessing/39-split-code-diagram.png)](screenshots/preprocessing/39-split-code-diagram.png)
 
 When captured output records are available, enter a run accession in the sample search box and select **Evidence**. The screenshot below shows the actual records captured on ERR044595. The earlier or unqualified label means the observation cannot establish every current execution dependency.
 

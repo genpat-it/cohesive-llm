@@ -1,3 +1,4 @@
+import {stepLocation} from './workspace-layout';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {ArrowRight,ChevronRight,Code2,GitBranch} from 'lucide-react';
 import {Background,Controls,ReactFlow,type Edge} from '@xyflow/react';
@@ -190,7 +191,7 @@ export function ConnectionGuide({model,link,onSelect,onSource}:{model:GuideModel
   </section>;
 }
 
-export function InlineWorkflow({model,owner,ancestors,onSource,onClose,onSelect,query=''}:{model:GuideModel;owner:EditorNode;query?:string;
+export function InlineWorkflow({model,owner,ancestors,onSource,onClose,onSelect,onPeek,query=''}:{onPeek?:(location:EditorSource)=>void;model:GuideModel;owner:EditorNode;query?:string;
   ancestors:string[];onSource:(source:EditorSource)=>void;onClose:()=>void;onSelect:(step:EditorNode)=>void;
 }){
   const [picked,setPicked]=useState('');
@@ -244,7 +245,7 @@ export function InlineWorkflow({model,owner,ancestors,onSource,onClose,onSelect,
           nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{padding:.16,maxZoom:1}} minZoom={.055} maxZoom={2}
           nodesDraggable={false} nodesConnectable={false} zoomOnScroll={false}
           onNodesChange={rememberDimensions}
-          onNodeClick={(_event,step)=>{setPicked(step.id);setEdgeId('');}}
+          onNodeClick={(_event,step)=>{setPicked(step.id);setEdgeId('');onPeek?.(stepLocation(step.data.step));}}
           onEdgeClick={(_event,edge)=>{setEdgeId(edge.id);setPicked('');}}
           onEdgesChange={changes=>{for(const change of changes)if(change.type==='select'&&change.selected){setEdgeId(change.id);setPicked('');}}}
           onPaneClick={()=>{setPicked('');setEdgeId('');}}>
@@ -253,13 +254,14 @@ export function InlineWorkflow({model,owner,ancestors,onSource,onClose,onSelect,
       </div>
       {connection&&<ConnectionGuide model={model} link={connection} onSelect={choose} onSource={onSource}/>}
       {selection&&!child&&<StepGuide model={model} node={selection} query={query} onSelect={choose} onSource={onSource} onExpand={toggle}/>}
-      {child&&<InlineWorkflow key={child.id} model={model} owner={child} query={query} ancestors={[...ancestors,scope]} onSource={onSource}
+      {child&&<InlineWorkflow onPeek={onPeek} key={child.id} model={model} owner={child} query={query} ancestors={[...ancestors,scope]} onSource={onSource}
         onClose={()=>setExpanded('')} onSelect={step=>{choose(step);setExpanded('');}}/>}
     </>:<StepGuide model={model} node={owner} query={query} onSelect={onSelect} onSource={onSource}/>}
   </section>;
 }
 
-export function WorkflowGuide({model,scope,name,purpose,onScope,onSource,onDiagram,search,selectedId}:{
+export function WorkflowGuide({model,scope,name,purpose,onScope,onSource,onDiagram,search,selectedId,onPeek}:{
+  onPeek?:(location:EditorSource)=>void;
   model:GuideModel;scope?:string;name?:string;purpose?:string;onScope:(scope:string)=>void;onSource:(source:EditorSource)=>void;
   onDiagram?:(node:EditorNode)=>void;selectedId?:string;
   search?:{value:string;onChange:(query:string)=>void};
@@ -280,7 +282,7 @@ export function WorkflowGuide({model,scope,name,purpose,onScope,onSource,onDiagr
   const suggestions=useId();
   const matches=useMemo(()=>previewMatches(evidence,identifier),[evidence,identifier]);
   const keys=useMemo(()=>recordedIdentifiers(evidence),[evidence]);
-  const select=(item:EditorNode)=>{setPicked(item.id);setExpanded(undefined);};
+  const select=(item:EditorNode)=>{setPicked(item.id);setExpanded(undefined);onPeek?.(stepLocation(item));};
   const rowsByNode=new Map(evidence?.outputs.filter(output=>output.node).map(output=>[output.node,output])??[]);
   const renderStages=(items:EditorNode[],label:string)=>items.length>0&&<section aria-label={label} className="guide-stages">
     <h3>{label}</h3>
@@ -324,7 +326,7 @@ export function WorkflowGuide({model,scope,name,purpose,onScope,onSource,onDiagr
         <StepGuide model={model} node={selected} onSelect={select} onSource={onSource} onScope={onScope}
           onDiagram={onDiagram} query={identifier} expanded={expanded===selected.id}
           onExpand={selected.expand?step=>setExpanded(previous=>previous===step.id?undefined:step.id):undefined}/>
-        {expanded===selected.id&&<InlineWorkflow key={selected.id} model={model} owner={selected} query={identifier}
+        {expanded===selected.id&&<InlineWorkflow onPeek={onPeek} key={selected.id} model={model} owner={selected} query={identifier}
           ancestors={current?[current]:[]} onSource={onSource} onClose={()=>setExpanded(undefined)} onSelect={select}/>}
       </div>
     </div>:<p className="guide-note">Source inspection did not resolve any steps in this section. Open the workflow in Code.</p>}

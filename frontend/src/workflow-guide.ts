@@ -39,7 +39,14 @@ function toolFor(node:EditorNode) {
   const module=path.match(/(?:^|\/)nf-core\/(?:modules\/)?(?:nf-core\/)?([a-z0-9]+)\/(?:[^/]+\/)?main\.nf$/)?.[1];
   return module&&declared===module?tools[module]:undefined;
 }
+// A literal list can use method names that also occur in the Nextflow
+// operator catalog. Restrict this distinction to simple literal receivers.
+export function isListCall(node:EditorNode) {
+  const expression=node.kind==='operator'&&node.inputs.find(port=>port.id==='receiver')?.expression;
+  return !!expression&&/^\[\s*(?:(?:'[^'\\]*'|"[^"$\\]*"|-?\d+|true|false)\s*(?:,\s*|(?=\])))*\]$/.test(expression.trim());
+}
 export function stepTitle(node:EditorNode) {
+  if(isListCall(node))return `List.${node.symbol} · line ${(node.operatorSource??node.source).line}`;
   if(node.kind==='component')return toolFor(node)?.[0]??readableLabel(node.label);
   if(node.symbol==='getInput')return 'Load project inputs';
   return readableLabel(node.label);
@@ -172,6 +179,12 @@ export function stepExplanation(model:GuideModel,node:EditorNode) {
   const tool=toolFor(node);
   const card=node.kind==='operator'?model.operators.find(item=>item.name===node.symbol):undefined;
   const options=node.sourceRule?.arguments??[];
+  if(isListCall(node))return {
+    description:'The method acts on a list in the saved source. A channel connection cannot be inferred from its name.',
+    rule:node.sourceRule?.body,
+    options:options.map(option=>({...option,label:optionLabel[option.name]??readableLabel(option.name)})),
+    example:undefined,
+  };
   let description=tool?.[1]??card?.description;
   let example=card?.input&&card.output?{input:card.input,output:card.output,configured:false}:undefined;
   if(node.kind==='operator'&&node.symbol==='buffer'){

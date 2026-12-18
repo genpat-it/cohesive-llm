@@ -10,6 +10,21 @@ export class LiveSourceState {
 }
 export function currentDiagram(diagram:Diagram|null,hash:string){return !diagram||!hash||(diagram.revisionHash??diagram.sourceHash)===hash;}
 export function preferredLiveFile(files:FileEntry[],current:string,manual:boolean){return !manual&&files.some(file=>file.path==='main.nf')?'main.nf':files.some(file=>file.path===current)?current:files.find(file=>file.path.endsWith('.nf'))?.path??files[0]?.path;}
+// An undefined baseline means the editor has never loaded a file. An
+// existing, empty file still needs the ordinary text conflict check.
+export async function saveProjectSource(
+ api:(path:string,body?:object,method?:string)=>Promise<any>,
+ project:string,path:string,text:string,saved:string|undefined,current:()=>boolean,
+){
+ const url=`/projects/${project}/file`;
+ const unchanged=saved===undefined
+  ?path==='main.nf'&&(await api(url+'s')).files.length===0
+  :(await api(url+'?path='+encodeURIComponent(path))).text===saved;
+ if(!current())return false;
+ if(!unchanged)throw new Error('The saved file has changed. Copy your edits before reloading the project.');
+ await api(url,{path,text},'PUT');
+ return current();
+}
 /** Modules can arrive before the first workflow draft. Respect an explicit choice. */
 export function preferredWorkflowEntry(entries:string[],chosen?:string){
  if(chosen&&entries.includes(chosen))return chosen;

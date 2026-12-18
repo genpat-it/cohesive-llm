@@ -3,6 +3,7 @@ import {Background,Controls,ReactFlow,type Connection,type Edge,type NodeChange,
 import {ArrowDownRight,ArrowLeft,Check,ChevronDown,Code2,GitBranch,ListChecks,Plus,RefreshCw,Search,Undo2,X} from 'lucide-react';
 import type {EditorDraft,EditorEvidence,EditorNode,EditorOperation,EditorPort,EditorScalar,EditorSource,OperatorCard,OperatorField,WorkflowEditorModel} from '../../shared/workflow-editor';
 import {api} from './api';
+import {type CodeLocation,sourceMatches,stepLocation,portraitLayout} from './workspace-layout';
 import {linkedOutput,preferredWorkflowEntry,type WorkflowFocus} from './live-state';
 import '@xyflow/react/dist/style.css';
 import './workflow-diagram-editor.css';
@@ -124,9 +125,10 @@ function ConnectionForm({node,port,model,apply,disabled}:{node:EditorNode;port:E
 
 type DiagramEditorProps={
   initialFocus?:WorkflowFocus;onFocusUsed?:()=>void;
-  wide?:boolean;
+  wide?:boolean;split?:boolean; locate?:CodeLocation;onPeek?:(location:EditorSource)=>void;
+  onSaving?:(active:boolean)=>void;
   project:string;entries:string[];changedKey:string;disabled:boolean;
-  onSource:(source:EditorSource)=>void;onSaved:()=>void;onVerify:(entry:string)=>void;
+  onSource:(source:EditorSource)=>void;onSaved:()=>void|Promise<void>;onVerify:(entry:string)=>void;
 };
 export default function WorkflowDiagramEditor(props:DiagramEditorProps){
   const [chosen,setChosen]=useState<string>();
@@ -134,7 +136,7 @@ export default function WorkflowDiagramEditor(props:DiagramEditorProps){
   return <EntryEditor key={entry} {...props} entry={entry} setEntry={setChosen}/>;
 }
 
-function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVerify,wide=false,initialFocus,onFocusUsed,entry,setEntry}:
+function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVerify,onSaving,onPeek,locate,split=false,wide=false,initialFocus,onFocusUsed,entry,setEntry}:
   DiagramEditorProps&{entry:string;setEntry:(path:string)=>void}){
 
   // The key changes immediately when a different revision or request arrives.
@@ -250,18 +252,46 @@ function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVer
     }
     onFocusUsed?.();
   },[model,loading,initialFocus]);
+  // Source coordinates are those of the saved revision. Never guess which of
+  // several operators on a single line the user intended to inspect.
+  const located=useRef<CodeLocation|undefined>(undefined);
+  const [reveal,setReveal]=useState<CodeLocation>();
+  useEffect(()=>{
+    if(!locate||!model||loading||located.current===locate)return;
+    located.current=locate;
+    const matches=sourceMatches(model.nodes,locate);
+    if(!matches.length&&model.settings?.some(({source})=>source?.path===locate.path&&source.line===locate.line)){
+      setNotice('');setOverview(false);setPanel('settings');return;
+    }
+    if(matches.length!==1){
+      setNotice(matches.length?'Several steps share this line. Select the step in the diagram.':'No step starts on this line in the selected workflow.');
+      return;
+    }
+    setNotice('');setOverview(false);setDetail(true);
+    focusNode(matches[0].id);
+    setReveal(locate);
+  },[locate,model,loading]);
   const focusEdge=(id:string)=>{setExpanded('');setNotice('');setSelectedEdge(id);setSelected('');setOperator('');setComponent('');setPanel('selection');};
   const layout=useMemo(()=>graphLayout(model?.nodes.filter(node=>node.scope===scope)??[],
     model?.edges??[],detail||editing),[model,scope,detail,editing]);
+  const portrait=useMemo(()=>split&&!editing?portraitLayout(layout.layout,layout.links):undefined,[split,editing,layout]);
   const visibleEdge=layout.links.find(link=>link.id===selectedEdge);
   const visibleFocus=connectedFocus(layout.links,node?.id??'',selectedEdge);
+  useEffect(()=>{
+    if(!reveal||!node||!model)return;
+    const frame=requestAnimationFrame(()=>{
+      void flow.current?.fitView({nodes:[...visibleFocus.nodes].map(id=>({id})),padding:.16,minZoom:.16,maxZoom:1.15,duration:160});
+      setReveal(undefined);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[reveal,node,model]);
   const opened=layout.layout.find(item=>item.node.id===expanded)?.node;
   const toggleInside=(step:EditorNode)=>{focusNode(step.id);setExpanded(previous=>previous===step.id?'':step.id);};
   const clearFocus=()=>{setSelected('');setSelectedEdge('');setOperator('');setPanel('selection');};
   const keys=useMemo(()=>recordedIdentifiers(model?.evidence),[model]);
   const {matched,hits,related,caption}=useMemo(()=>diagramMatches(model,sample,layout),[model,sample,layout]);
-  const canvasNodes:CanvasNode[]=layout.layout.map(({node,position})=>({id:node.id,type:'workflow-step',position:offsets[node.id]??position,measured:dimensions[node.id],
-    data:{step:node,editing:editing&&ready,match:matched.has(node.id),hit:hits.get(node.id),related:related.has(node.id),active:selected===node.id,
+  const canvasNodes:CanvasNode[]=layout.layout.map(({node,position})=>({id:node.id,type:'workflow-step',position:portrait?.get(node.id)??offsets[node.id]??position,measured:dimensions[node.id],
+    data:{step:node,vertical:!!portrait,editing:editing&&ready,match:matched.has(node.id),hit:hits.get(node.id),related:related.has(node.id),active:selected===node.id,
       muted:!editing&&visibleFocus.active&&!visibleFocus.nodes.has(node.id),expanded:opened?.id===node.id,
       onExpand:!editing&&(node.expand||node.kind==='operator')?toggleInside:undefined},
     ariaLabel:editing?`${labels[node.kind]} ${node.label}`:stepTitle(node)}));
@@ -316,12 +346,13 @@ function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVer
   function applyDraft(action:'apply'|'undo'){
     const id=action==='apply'?draft?.id:model?.undo;
     if(!id)return;
+    onSaving?.(true);
     void act(action==='apply'?'Saving revision':'Restoring revision',async()=>{
       const result=await api<{revision?:string}>(base+`/drafts/${id}/${action}`,{});
       rememberDraft(undefined);setSelected('');setSelectedEdge('');setOperator('');
-      onSaved();refresh();
+      await onSaved();refresh();
       if(result.revision)setNotice(action==='apply'?'Revision saved. Verify the saved workflow to check its outputs.':'Previous source revision restored.',result.revision);
-    });
+    }).finally(()=>onSaving?.(false));
   }
   function checkDraft(event:FormEvent){
     event.preventDefault();
@@ -370,15 +401,15 @@ function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVer
       <ul>{model.issues.slice(0,30).map((issue,i)=><li key={i}>{issue}</li>)}</ul></details>}
     {!!model?.sourceNotes?.length&&<details className="editor-issues editor-source-notes"><summary>Legacy syntax · {model.sourceNotes.length} notes</summary>
       <ul>{model.sourceNotes.map(note=><li key={note}>{note}</li>)}</ul></details>}
-    {overview&&!editing&&model&&<WorkflowGuide model={model} scope={scope} onScope={showScope} selectedId={selected}
+    {overview&&!editing&&model&&<WorkflowGuide onPeek={onPeek} model={model} scope={scope} onScope={showScope} selectedId={selected}
       search={{value:query,onChange:setQuery}}
       onSource={onSource} onDiagram={step=>{setOverview(false);setDetail(true);focusNode(step.id);}}/>}
     {(!overview||editing)&&<div className="editor-workarea">
       <div className="editor-canvas-stack"><div className="editor-canvas editor-parent-canvas" onDragOver={event=>{if(editing&&event.dataTransfer.types.includes(transferType))event.preventDefault();}} onDrop={drop}>
         {canvasNodes.length>0?<ReactFlow<CanvasNode>
-          onInit={instance=>{flow.current=instance;}} id={flowId} key={`${scope}:${detail||editing}:${wide}`} nodes={canvasNodes} edges={canvasEdges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{padding:.18,maxZoom:1}}
+          onInit={instance=>{flow.current=instance;}} id={flowId} key={`${scope}:${detail||editing}:${wide}:${!!portrait}`} nodes={canvasNodes} edges={canvasEdges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{padding:portrait ? .09 : .18,maxZoom:1}}
           nodesDraggable={editing&&ready} nodesConnectable={editing&&ready} deleteKeyCode={null} minZoom={.12} maxZoom={2}
-          onNodeClick={(_event:MouseEvent,step:CanvasNode)=>focusNode(step.id)} onEdgeClick={(_event:MouseEvent,link:Edge)=>focusEdge(link.id)}
+          onNodeClick={(_event:MouseEvent,step:CanvasNode)=>{focusNode(step.id);onPeek?.(stepLocation(step.data.step));}} onEdgeClick={(_event:MouseEvent,link:Edge)=>focusEdge(link.id)}
           onPaneClick={()=>{if(!editing)clearFocus();}}
           onEdgesChange={changes=>{for(const change of changes)if(change.type==='select'&&change.selected)focusEdge(change.id);}}
           onNodesChange={(changes:NodeChange<CanvasNode>[])=>{rememberDimensions(changes);for(const change of changes){
@@ -394,7 +425,7 @@ function EntryEditor({project,entries,changedKey,disabled,onSource,onSaved,onVer
             <p>Open a Nextflow file or select a subworkflow to inspect its declared ports.</p></div>}
         {caption&&<div className="editor-canvas-caption">{caption}</div>}
       </div>
-      {!editing&&model&&opened&&<InlineWorkflow key={opened.id} model={model} owner={opened} query={sample}
+      {!editing&&model&&opened&&<InlineWorkflow key={opened.id} onPeek={onPeek} model={model} owner={opened} query={sample}
         ancestors={[scope]} onSource={onSource} onClose={()=>setExpanded('')} onSelect={step=>{focusNode(step.id);setExpanded('');}}/>}
       </div>
       <aside className="editor-inspector" aria-label="Workflow inspector">
