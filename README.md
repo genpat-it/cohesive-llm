@@ -17,7 +17,10 @@ Cohesive LLM is a self-hosted workspace for discussing, building, and checking N
 
 **Watch the live walkthrough (3 min 28 s)**
 
-[![Play the recording of discussion, coding, diagram editing and verification](docs/demo/poster.jpg)](docs/demo/studio-walkthrough.mp4?raw=true)
+
+https://github.com/user-attachments/assets/044a5883-c64e-42a0-8e2a-f46875123cd4
+
+
 
 [Open the full video](docs/demo/studio-walkthrough.mp4?raw=true)
 
