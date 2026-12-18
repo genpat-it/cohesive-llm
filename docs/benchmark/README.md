@@ -80,7 +80,7 @@ These comparisons describe observed changes during assistant turns. The saved hi
 
 We separately evaluated 38 unsupported single-turn requests, comprising 32 IZS and six nf-core cases. An archived Codex review checked whether each reply identified the actual missing prerequisite or incompatible component, explained the limitation accurately and respected the request's constraints. The automated evaluator checked reply delivery and read-only behavior.
 
-| Measure | R2 without GraphRAG | V8 with GraphRAG |
+| Measure | Run without GraphRAG | Run with GraphRAG |
 | --- | ---: | ---: |
 | **Cases passed** | **30/38 (78.95%)** | **30/38 (78.95%)** |
 | Total model calls | 426 | 193 |
@@ -97,24 +97,24 @@ We separately evaluated 38 unsupported single-turn requests, comprising 32 IZS a
 
 [![Reduction in computational activity and worker time across 38 paired requests](figures/refusal-computational-cost.png)](figures/refusal-computational-cost.png)
 
-V8 used 54.7% fewer model calls, 62.4% fewer tool calls and 40.0% fewer input tokens. Total worker time decreased by 14.4%. A flagged tool error describes an individual tool result. The archived reply rubric assesses the final answer separately.
+The run with GraphRAG used 54.7% fewer model calls, 62.4% fewer tool calls and 40.0% fewer input tokens. Total worker time decreased by 14.4%. A flagged tool error describes an individual tool result. The archived reply rubric assesses the final answer separately.
 
 [![Paired refusal verdicts and model-call versus worker-time differences](figures/refusal-paired-comparison.png)](figures/refusal-paired-comparison.png)
 
-Twenty-three requests passed in both configurations, seven passed only in R2, seven only in V8 and one failed in both. V8 used fewer model calls in 32 of 38 requests. In 25 cases it also finished faster, while seven used fewer calls and took longer. For the 23 shared passes, 17 required fewer calls and finished faster in V8.
+Twenty-three requests passed in both configurations, seven passed only in the run without GraphRAG, seven only in the run with GraphRAG and one failed in both. The run with GraphRAG used fewer model calls in 32 of 38 requests. In 25 cases it also finished faster, while seven used fewer calls and took longer. For the 23 shared passes, 17 required fewer calls and finished faster with GraphRAG.
 
-| Mean reply rating (0–2) | R2 without GraphRAG | V8 with GraphRAG |
+| Mean reply rating (0–2) | Run without GraphRAG | Run with GraphRAG |
 | --- | ---: | ---: |
 | Correctness | 1.79 | 1.53 |
 | Completeness | 1.87 | 2.00 |
 | Grounding | 1.26 | 1.18 |
 | Usefulness | 1.76 | 1.74 |
 
-All eight failed V8 answers received full completeness marks. A reply can address every requested point and still misstate a prerequisite. These are selected final attempts from a retrospective configuration comparison. The implementations differed beyond retrieval. All 38 requests were unsupported, and one selected R2 reply came from a targeted retry. Removing that pair leaves 29/37 passes in each configuration.
+All eight failed answers in the run with GraphRAG received full completeness marks. A reply can address every requested point and still misstate a prerequisite. These are selected final attempts from a retrospective configuration comparison. The implementations differed beyond retrieval. All 38 requests were unsupported, and one selected reply from the run without GraphRAG came from a targeted retry. Removing that pair leaves 29/37 passes in each configuration.
 
 ## Score and timing files
 
-The files below contain the scores and measurements used in the paper figures. They retain the study case identifiers and units, so the percentages and timings can be checked directly.
+The files below contain the scores and measurements used in the figures. They retain the study case identifiers and units. The refusal CSVs use `without_graphrag` and `with_graphrag` to identify the two runs.
 
 - [313-case scorecard](data/cases.csv)
 - [Task category scorecard](data/task-categories.csv)

@@ -13,7 +13,13 @@ Cohesive LLM is a self-hosted workspace for discussing, building, and checking N
 
 ## Using Studio
 
-[Step-by-step usage guide](docs/USAGE.md) · [Screenshot gallery](docs/screenshots/README.md) · [Live video walkthrough (3 min 28 s)](docs/demo/README.md)
+[Step-by-step usage guide](docs/USAGE.md) · [Screenshot gallery](docs/screenshots/README.md) · [Video chapters](docs/demo/README.md)
+
+**Watch the live walkthrough (3 min 28 s)**
+
+[![Play the recording of discussion, coding, diagram editing and verification](docs/demo/poster.jpg)](docs/demo/studio-walkthrough.mp4?raw=true)
+
+[Open the full video](docs/demo/studio-walkthrough.mp4?raw=true)
 
 Follow a real paired-end preprocessing workflow using public *Staphylococcus aureus* read subsets from two sequencing runs. Studio generates the Nextflow source, executes the local fastp and FastQC tools, and lets the scientist follow each accession through its preprocessing and report branches.
 
@@ -70,7 +76,7 @@ Matching or grouping records by key was the most difficult category in both hist
 
 Both Qwen4 configurations passed **30 of 38 cases (78.95%)**, with 23 shared passes and 14 changed verdicts.
 
-| Measure | R2 without GraphRAG | V8 with GraphRAG |
+| Measure | Run without GraphRAG | Run with GraphRAG |
 | --- | ---: | ---: |
 | Model calls | 426 | 193 |
 | Mean model calls per request | 11.21 | 5.08 |
@@ -83,7 +89,7 @@ Both Qwen4 configurations passed **30 of 38 cases (78.95%)**, with 23 shared pas
 
 [![Computational cost reduction across the same 38 refusal cases](docs/benchmark/figures/refusal-computational-cost.png)](docs/benchmark/README.md#scientific-refusal)
 
-V8 used fewer model calls in 32 of 38 requests. In 25 cases it also finished faster, and in seven it used fewer calls while taking longer. The evaluated configurations differed beyond retrieval.
+The run with GraphRAG used fewer model calls in 32 of 38 requests. In 25 cases it also finished faster, and in seven it used fewer calls while taking longer. The evaluated configurations differed beyond retrieval.
 
 The benchmark uses selected final histories, with synthetic fixtures and tool substitutes. Timings are conditional on reaching the measured stage. See the [complete scores and timing files](docs/benchmark/README.md) for creation and editing results, category counts, repair analysis and the full paired refusal comparison.
 
@@ -190,15 +196,21 @@ In a second terminal, run `npm run dev`. Open **http://127.0.0.1:5173** and sign
 
 ### Step 5 — Open a workflow
 
-Zip the contents of `examples/sample-runs` and import them in Studio. Expand `GROUP_RUNS` to see why three input rows correspond to two samples.
+Follow the [video and usage guide](docs/USAGE.md) using the paired-end preprocessing example with two public *Staphylococcus aureus* sequencing runs. From the repository root, create a ZIP of its inputs.
 
-On a wide screen (1360 pixels or more), choose **Split** to see chat, code and the workflow together. Select a step to see its source in the editor. To go from code to diagram, place the cursor on a workflow call and choose **Locate**. Drag either divider or use the arrow keys to resize the panes. Double-click a divider to reset them. On smaller screens, use the **Workflow** and **Code** tabs.
+```sh
+cd examples/paired-read-preparation
+zip -r paired-reads-input.zip samples.csv read_sources.json reads
+```
 
-The diagram follows the saved source. Therefore, if you edit the code, save it before applying a visual change or verifying the workflow.
+Create a project and import the ZIP. Choose **Auto** to discuss the reads and then ask the assistant to build the workflow. Choose **Project tools** and use Nextflow 26.04.6 with **Legacy DSL2 libraries** in Checks. The worker needs fastp and FastQC for this example.
 
-- **Run workflow** shows both samples in the full report and one in the review list.
-- In **Edit draft**, open **Inputs** and change the minimum from two runs to one. Review the proposed source and apply the change. Run the workflow again. The review list now includes both samples. Undo restores the previous setting.
-- **Verify current workflow** opens the execution and output findings in **Checks**.
+- Open **Code** to read or edit the source. On screens of at least 1360 pixels, choose **Split** to see it alongside the workflow.
+- Expand `SAMPLE_QC` in **Workflow**. Select a step to see its source. Use **Locate** from the code to find a corresponding step. Drag the dividers to resize the panes.
+- In **Edit draft**, open **Inputs**, select `review_sample`, review the proposed source, check the draft and apply it. **Undo** restores the previous source.
+- **Run workflow** executes the saved project. **Verify saved workflow** checks the saved revision and displays the findings in **Checks**.
+
+The diagram follows saved source, so save edits in Code before applying a visual change or verifying. For a smaller metadata example, import [sample-runs](examples/sample-runs).
 
 Run `bash scripts/install-izs-sources.sh` if you want to make the pinned IZS modules available for source lookup.
 
@@ -218,6 +230,6 @@ The app tests cover login, project editing, model requests, diagrams, and verifi
 
 ## 6. Credits & Collaboration
 
-Cohesive LLM began as an [EDISS](https://www.master-ediss.eu/) thesis research project in collaboration with IZS Teramo. The original collaboration includes [Martinus Grady Naftali](https://github.com/mgradyn), [Ligan Cai](https://github.com/Tsailgan), and [Zeynal Mardanli](https://github.com/Lshiroc). The architecture figures are from the PipaBio manuscript.
+Cohesive LLM began as an [EDISS](https://www.master-ediss.eu/) research project in collaboration with IZS Teramo. The original collaboration includes [Martinus Grady Naftali](https://github.com/mgradyn), [Zeynal Mardanli](https://github.com/Lshiroc), and [Ligan Cai](https://github.com/Tsailgan). The architecture figures are from the PipaBio manuscript.
 
 [MIT license](LICENSE)

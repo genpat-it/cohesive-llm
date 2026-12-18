@@ -6,7 +6,7 @@ This guide follows one project from a question about sequencing metadata to a wo
 
 [![Expanded workflow and the selected sample in Studio](screenshots/current/04-expanded-workflow.png)](screenshots/current/04-expanded-workflow.png)
 
-The main screenshots show current Studio screens captured by reopening the saved project. The conversation and sample observations come from the original session. Split view is shown from the current development build; on builds without Split, use the separate Workflow and Code tabs.
+The main screenshots show current Studio screens captured by reopening the saved project. The conversation and sample observations come from the original session. Split view is available on wide screens in v2. On smaller screens, use the separate Workflow and Code tabs.
 
 ## 1. Start Studio
 
