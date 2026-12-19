@@ -133,7 +133,7 @@ test('Studio checks the first separate draft, then edits, reopens and manually c
  assert.doesNotMatch(run.stdout,/ORIGINAL/);
 });
 
-test('a repeated inspection of an imported project returns the saved file and a blocked handoff before any check',async t=>{
+test('a genuine repeat cycle still reports an unverified draft after recovery',async t=>{
  const {send,by}=await setup(t);
  const reads=Array.from({length:6},()=>({name:'read',args:{path:'main.nf'}}));
  await send('messages',{controllerMode:'auto',text:'Edit my workflow to change the title.'},reads);
@@ -143,19 +143,18 @@ test('a repeated inspection of an imported project returns the saved file and a 
  assert.equal(by('controller_progress').at(-1).stage,'blocked');
  assert.match(by('assistant').at(-1).text,/main\.nf.*No current verification/);
  assert.equal(by('unresolved_cycle').length,0);
- assert.ok(by('model_call').length<=5);
+ assert.equal(by('controller_outcome').at(-1).blockingIssue.code,'REPEATED_INSPECTION');
 });
 
-test('consecutive identical reads redirect earlier in Studio only and reset on an entry change',()=>{
+test('Studio follows the shared repeat guard and resets it on an entry change',()=>{
  const turn={message:{content:[{type:'toolCall',name:'read',id:'1',arguments:{path:'a.nf'}}]},toolResults:[{toolCallId:'1',isError:false,content:'same'}]};
  const live=new ToolProgress('/tmp',true),headless=new ToolProgress('/tmp');
  for(const guard of [live,headless]){
   assert.equal(guard.observe('a',turn),undefined);
   assert.equal(guard.observe('b',turn),undefined);
+  assert.equal(guard.observe('b',turn),undefined);
+  assert.equal(guard.observe('b',turn)?.repeats,3);
  }
- assert.equal(live.observe('b',turn)?.repeats,2);
- assert.equal(headless.observe('b',turn),undefined);
- assert.equal(headless.observe('b',turn)?.repeats,3);
 });
 
 test('Studio pauses before a forced write when local source context is absent beyond the first 100 paths',async t=>{
@@ -178,25 +177,28 @@ test('Studio pauses before a forced write when local source context is absent be
  await assert.rejects(readFile(join(cwd,entry)),{code:'ENOENT'});
 });
 
-test('the general no-progress stop keeps the last draft and receipt without a separate shell pause',async t=>{
+test('inspecting different files with identical contents permits the next edit and check',async t=>{
  const {cwd,send,by}=await setup(t);
+ const paths=Array.from({length:7},(_,i)=>'label-'+i+'.txt');
+ await Promise.all(paths.map(path=>writeFile(join(cwd,path),'red\n')));
  await send('messages',{controllerMode:'auto',text:create},[
   {name:'write_main_workflow',args:{content:draft}},
-  ...Array.from({length:6},(_,n)=>({name:'bash',args:{command:'echo red # '+n,timeout:30}}))
+  ...paths.map(path=>({name:'bash',args:{command:'cat '+path,timeout:30}})),
+  {name:'edit',args:{path:entry,oldText:"'blue'",newText:"'green'"}},
  ]);
- assert.equal(by('studio_tool_deferred').length,0);
- assert.equal(by('studio_shell_timeout').length,0);
- assert.equal(by('native_launch').length,1);
- assert.equal(by('controller_outcome').at(-1)?.status,'blocked');
- assert.equal(by('controller_outcome').at(-1)?.verified,false);
- assert.equal(by('studio_partial_handoff').at(-1)?.reason,'no_progress');
- assert.equal(by('studio_partial_handoff').at(-1)?.receiptIds?.length,1);
- assert.match(by('assistant').at(-1)?.text,/no new evidence.*PASS.*No output assertions ran/);
- assert.equal(await readFile(join(cwd,entry),'utf8'),draft);
+ assert.equal(by('studio_partial_handoff').length,0);
+ assert.equal(by('tool_end').filter(row=>row.name==='bash'&&!row.isError).length,paths.length);
+ assert.equal(await readFile(join(cwd,entry),'utf8'),draft.replace('blue','green'));
+ assert.deepEqual(by('automatic_workflow_check').map(row=>row.cause),['first_draft','repaired_source']);
+ assert.equal(by('native_launch').length,2);
 });
 
-test('fresh shell observations continue beyond three calls and a saved change gets a new check',async t=>{
- const {cwd,send,by}=await setup(t);
+test('shell inspection continues after a minute of model latency and the edit is rechecked',async t=>{
+ const {cwd,send,by,packets}=await setup(t);
+ // The third model request follows the first shell result. Advance wall time
+ // without sleeping or changing the timeouts of individual commands.
+ const now=Date.now;
+ t.mock.method(Date,'now',()=>now()+(packets.length>=3?90_000:0));
  const probe=(color:string)=>({name:'bash',args:{command:'echo '+color}});
  await send('messages',{controllerMode:'auto',text:create},[
   {name:'write_main_workflow',args:{content:draft}},
@@ -204,6 +206,9 @@ test('fresh shell observations continue beyond three calls and a saved change ge
   {name:'edit',args:{path:entry,oldText:"'blue'",newText:"'green'"}},
   probe('five')
  ]);
+ assert.equal(by('studio_partial_handoff').length,0);
+ assert.equal(by('tool_end').filter(row=>row.name==='bash'&&!row.isError).length,5);
+ assert.ok(packets.some(packet=>packet.messages.some((m:any)=>m.role==='tool'&&JSON.stringify(m.content).includes('four'))));
  assert.equal(by('studio_tool_deferred').length,0);
  assert.equal(by('studio_shell_timeout').length,0);
  assert.equal(await readFile(join(cwd,entry),'utf8'),draft.replace('blue','green'));

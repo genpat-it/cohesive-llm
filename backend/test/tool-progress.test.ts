@@ -91,3 +91,12 @@ test('filtered successful literal probes retain identity without a Launching lin
  const embedded=new ToolProgress('/project');for(let i=0;i<4;i++)assert.equal(embedded.observe('source',turn('t'+i,{body:`println 'nextflow run t${i}.nf'`,launch:'different'})),undefined,'heredoc text is not a launch');
  assert.equal(p.observe('changed-source',turn('t14')),undefined);
 });
+
+test('different successful reads of identical lines are distinct in the existing Studio redirect guard',()=>{
+ const progress=new ToolProgress('/tmp',true);
+ const turn=(offset:number)=>({message:{content:[{type:'toolCall',name:'read',id:'r',arguments:{path:'labels',offset}}]},
+   toolResults:[{toolCallId:'r',isError:false,content:'same'}]});
+ for(const offset of [1,2,3,4,5])assert.equal(progress.observe('rev',turn(offset)),undefined);
+ assert.equal(progress.observe('rev',turn(5)),undefined);
+ assert.equal(progress.observe('rev',turn(5))?.repeats,3);
+});

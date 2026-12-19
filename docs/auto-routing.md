@@ -18,7 +18,7 @@ Auto applies rules for explicit commands and read-only restrictions first. For s
 
 ## How Studio prepares the source
 
-1. A discussion can inspect files. Studio limits these turns to 16 model calls or the configured lower limit. One model call can request several tools.
+1. A discussion can inspect files. Discussion and coding use the server’s `MAX_MODEL_CALLS` setting. The default of zero leaves the number of calls uncapped. If you set a positive limit, Discussion reserves the last call for its answer.
 2. When coding starts, Studio examines the saved project and the latest request. A follow-up can refer to recent discussion in the same conversation. Only the coding request enters the workflow requirements.
 3. If you ask for a new executable workflow, Studio normally makes the model write `main.nf` as its first tool call. This applies in Auto and Workflow mode. If you name a component, Studio can prepare its interface and copy the matching sources and dependencies before that call. Studio checks paths and hashes even when the project has no `params.json`. If a local file conflicts, Studio leaves it in place and allows the assistant to inspect the conflict first.
 4. If you name only a library, several components may fit your request. Studio therefore shows the model a short list of candidate paths and up to three source previews. For a complete interface, the first draft can select the component by importing its exact path and name. Studio checks the saved import before copying the prepared files. A suggested path alone does not trigger a copy.

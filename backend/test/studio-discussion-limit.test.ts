@@ -8,7 +8,7 @@ import {config} from '../src/config.ts';
 import {execute, type WorkerRequest} from '../src/worker.ts';
 import {createStudioServer} from '../studio/server.ts';
 
-test('interactive discussion stops searching and reserves a final answer even on distinct lookups', async t=>{
+test('discussion respects the server call budget and reserves a final answer only when bounded', async t=>{
   const runtime=await mkdtemp(join(tmpdir(),'studio-limits-'));
   const before={...config}, root=join(runtime,'public');
   t.after(async()=>{Object.assign(config,before);await rm(runtime,{recursive:true,force:true});});
@@ -19,7 +19,7 @@ test('interactive discussion stops searching and reserves a final answer even on
   const packets:any[]=[], launches:WorkerRequest[]=[];
   t.mock.method(globalThis,'fetch',async (_url:unknown,init:RequestInit)=>{
     const call=packets.push(JSON.parse(String(init.body)));
-    const answer=packets.at(-1).tool_choice==='none'&&!ignoreStop;
+    const answer=call===18||(packets.at(-1).tool_choice==='none'&&!ignoreStop);
     const message=answer?{content:'The source does not establish a date.'}:
       {tool_calls:[{index:0,id:'lookup-'+call,type:'function',function:{name:'inspect_sources',
         arguments:JSON.stringify({library:'lab',query:'date'+call})}}]};
@@ -50,9 +50,17 @@ test('interactive discussion stops searching and reserves a final answer even on
   };
 
   const question='Is the date of the ticket recorded in the source?';
-  assert.equal((await post('auto',question)).options.maxCalls,16);
+  runWorker=true;
+  const uncapped=await post('auto',question);
+  assert.equal(uncapped.options.maxCalls,0);
+  assert.equal(packets.length,18);
+  assert.equal(uncapped.events.filter(e=>e.kind==='tool_start').length,17);
+  assert.equal(uncapped.events.some(e=>e.kind==='discussion_answer_limit'),false);
+  assert.equal(uncapped.messages.at(-1)?.text,'The source does not establish a date.');
+  packets.length=0;
+  runWorker=false;
   config.maxCalls=50;
-  assert.equal((await post('discussion',question)).options.maxCalls,16);
+  assert.equal((await post('discussion',question)).options.maxCalls,50);
   const edit=await post('auto','Create a workflow to count tickets.');
   assert.equal(edit.options.studioDiscussionLimit,undefined);
   assert.equal(edit.options.maxCalls,undefined);

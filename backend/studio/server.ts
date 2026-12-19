@@ -182,8 +182,8 @@ export async function createStudioServer(options:Parameters<typeof createServer>
       job.options={
         version,parser,controllerMode:'legacy',taskMode:'discussion',
         discussionGrounding:'grounded',
-        // Bound read-only searches even when worker calls are otherwise unlimited.
-        maxCalls:Math.min(config.maxCalls || 16,16),studioDiscussionLimit:true,
+        // Reserve the final answer only when the operator sets a call budget.
+        maxCalls:config.maxCalls,studioDiscussionLimit:true,
         knowledgeMode:'hybrid',engineMode:'durable',recoveryReasoning:'preserve',
         reasoning:config.thinking?'low':'off',fixedResponseAllowance:true,
       };

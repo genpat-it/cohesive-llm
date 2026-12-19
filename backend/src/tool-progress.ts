@@ -76,14 +76,9 @@ function transientCaptureArgs(call:any){
 // Repeated observations with unchanged source, rather than elapsed calls.
 export class ToolProgress {
  private source='';private seen=new Map<string,number>();
- private lastRead?:string;
  constructor(private cwd?:string,private studio=false){}
  observe(sourceHash:string,turn:any){
   const unchanged=sourceHash===this.source;
-  // Only short-circuit consecutive, identical single reads in Studio.
-  // Multi-tool batches and the benchmark retain the three-observation guard.
-  const previousRead=unchanged?this.lastRead:undefined;
-  this.lastRead=undefined;
   if(!unchanged){this.source=sourceHash;this.seen.clear();}
   const observations=new Set(['read','bash','inspect_sources','inspect_nextflow','read_nextflow_docs','search_nextflow_docs','inspect_workflow_context',...(this.cwd?['workflow_context','verify_workflow']:[]),...(unchanged?['write','edit']:[])]);
   for(const call of turn.message.content??[]){
@@ -105,13 +100,6 @@ export class ToolProgress {
     [call.name,read??probe?.args??capture??call.arguments,exactRead??coordinated??graphEvidence??probe?.content??result.content,result.isError])).digest('hex');
    const repeats=(this.seen.get(signature)??0)+1;this.seen.set(signature,repeats);
    if(this.seen.size>512)this.seen.delete(this.seen.keys().next().value!);
-   if(this.studio&&turn.toolResults.length===1&&!result.isError&&['read','workflow_context','read_tool_evidence'].includes(call.name)){
-    if(previousRead===signature){
-     this.seen.delete(signature);
-     return{tool:call.name,args:call.arguments,result:result.content,repeats,signature,sourceHash,detail:'Two consecutive inspections returned the same evidence for the same revision. Use the existing result or identify the missing information.'};
-    }
-    this.lastRead=signature;
-   }
    if(repeats%3===0)return{tool:call.name,args:call.arguments,result:result.content,repeats,signature,sourceHash,detail:'The same tool action or literal Nextflow probe returned the same observation three times with unchanged source. Renaming an unchanged probe is not new evidence. Use the existing observations to change approach; do not continue the identical observation cycle.'};
   }
  }

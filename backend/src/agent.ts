@@ -5,7 +5,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import { Type } from 'typebox';
 import { createAgentSession,DefaultResourceLoader,ModelRuntime,SessionManager,SettingsManager,estimateTokens,createReadToolDefinition,createWriteToolDefinition,createEditToolDefinition,detectSupportedImageMimeTypeFromFile,type ToolDefinition } from '@earendil-works/pi-coding-agent';
 import {getCurrentTools} from '@earendil-works/pi-ai';
-import {draftContext,StudioProgress} from '../studio/turn-limits.ts';
+import {draftContext} from '../studio/draft-context.ts';
 import {StudioVerification,consoleEntry,studioCheckOptions} from '../studio/verification.ts';
 import { config,ROOT } from './config.ts';
 import { files,rootParameterFile,sourceHash,projectHash,safePath,readText,openProjectFile } from './files.ts';
@@ -150,7 +150,6 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
  const taskTools=taskMode?['inspect_sources',...(taskMode==='source_reuse'?['copy_reference']:[]),...(ledger?['read_tool_evidence']:[])]:undefined;
  const knowledgeMode=discussionGraph?'hybrid':taskMode?'off':selectKnowledgeMode(options);
  const knowledge=!taskMode&&knowledgeMode!=='off'?new WorkflowKnowledge({cwd,state,entry:options.entry,version:options.version??config.nextflow,parser:options.parser??config.parser,prompt:options.prompt,emit,mode:options.graphExecution??options.publicSpec?.execution??'functional',paramsFile,strategy:knowledgeMode,focused:staged}):undefined;
- const studioProgress=studio?new StudioProgress(cwd):undefined;
  let studioReport:string|undefined;
  let studioReadOnlyRepeat=false;
  const intent=staged?new WorkflowIntentLedger({state,entry:entryPath,publicSources:config.publicSources}):undefined;
@@ -472,9 +471,8 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
   const id='controller-'+createHash('sha256').update(name+Date.now()+Math.random()).digest('hex');
   await ledger.start(id,name,args,'controller');
   const reply=name==='verify_workflow'?await verificationWithGraph(value as T&WorkflowVerification,id,'controller'):value;
-  const receipt=await ledger.finish(id,name,stagedReply(reply),false,'controller');
+  await ledger.finish(id,name,stagedReply(reply),false,'controller');
   if(name==='verify_workflow'){
-   studioProgress?.observe(receipt,args,reply);
    retainDelivery(reply as WorkflowVerification&{evidenceId?:string});
   }
   return reply;
@@ -1087,12 +1085,6 @@ export async function runAgent(options:{cwd:string;state:string;prompt:string;em
   for(const tool of tools){
    if(orderedTools.has(tool.name))tool.executionMode='sequential';
    const execute=tool.execute;tool.execute=async(...args:any[])=>{
-   const deferred=studioProgress?.defer(tool.name);
-   if(deferred){
-    emit('studio_tool_deferred',{id:args[0],name:tool.name,...deferred});
-    progress('review',deferred.detail+' Paused shell inspection. Other tools remain available.');
-    return stagedReply(deferred);
-   }
    const drafting=beforeFirstDraft();
    const requested=args[1];
    if(drafting&&tool.name==='read'&&requested)args[1]={...requested,limit:Math.min(requested.limit??60,60)};
@@ -1276,11 +1268,8 @@ if((staged||taskMode)&&ledger){historyReferences=[];let offset=0;while(true){con
   emit('reasoning_configuration',{requested:currentReasoning,sdk:session.thinkingLevel,scope:'Actual SDK level after model capability mapping; serialized effort is recorded separately'});
   if(ledger){
    const sessionId=manager.getSessionFile()??manager.getSessionId();
-   const pageRequests=new Map<string,unknown>();
    session.agent.subscribe(async event=>{
     if(event.type==='tool_execution_start'){
-     if(studioProgress&&(event.toolName==='read'||event.toolName==='read_tool_evidence'))
-      pageRequests.set(event.toolCallId,event.args);
      await ledger.start(event.toolCallId,event.toolName,event.args,sessionId);
     }
     if(auditToolLoop&&event.type==='message_end'&&event.message.role==='toolResult'){
@@ -1291,11 +1280,6 @@ if((staged||taskMode)&&ledger){historyReferences=[];let offset=0;while(true){con
     if(event.type==='tool_execution_end'){const entry=await ledger.finish(event.toolCallId,event.toolName,event.result?.details?.retainedOriginalToolResult??event.result,event.isError,sessionId);emit('tool_evidence',{id:entry.id,tool:entry.tool,kind:entry.kind,
       ...(auditToolLoop?{toolCallId:event.toolCallId,sessionId,beforeSource:entry.before.sourceHash,afterSource:entry.after.sourceHash,
        beforeProject:entry.before.projectHash,afterProject:entry.after.projectHash}:{}),isError:entry.isError,reportedStatus:entry.reportedStatus,artifact:entry.artifact,sha256:entry.sha256,workspaceIssue:entry.after.workspaceIssue??entry.before.workspaceIssue});
-     if(studioProgress){
-      const result=event.result?.details?.retainedOriginalToolResult??event.result;
-      studioProgress.observe(entry,pageRequests.get(event.toolCallId),result?.details);
-      pageRequests.delete(event.toolCallId);
-     }
      if(discussionEvidence&&!event.isError&&event.toolName==='inspect_sources'){
       const body=event.result?.content?.find((part:any)=>part.type==='text');
       if(body?.type==='text'){discussionEvidence.remember(entry.id,body.text);discussionGraph?.remember(body.text);}
@@ -1383,7 +1367,6 @@ if((staged||taskMode)&&ledger){historyReferences=[];let offset=0;while(true){con
     firstEntryContentRejected=false;
     session.setActiveToolsByName(firstEntryPending?[firstEntryTool]:saved?stagedTools:draftingTools);
    }
-   if(studioProgress?.stop&&!signal?.aborted)return{action:'end'};
    if(signal?.aborted||decision?.action==='end')return decision||undefined;
    if(availabilityFailure)return{action:'end'};
    await livePending;await knowledge?.refresh(signal);
@@ -1771,24 +1754,6 @@ ${authoringPrompt}`);
    requireModelAvailability();
    if(lastModelError&&!responseWasLimited&&!reopenCause)throw new Error(lastModelError);
    if(controllerBlock)break;
-   if(studio&&studioProgress?.stop){
-    const stop=studioProgress.stop;
-    const current=await revision(),saved=await entryDraftHash();
-    const last=verification&&saved&&verification.identityRequest.entry===entryPath&&
-     verification.execution.entrySourceSha256===saved&&verification.evidenceUse!=='last_observed'&&
-     verification.freshness.stable&&sameCheck(verification,current)?verification:undefined;
-    const outcome=last?'Last '+last.execution.mode+' execution status: '+last.executionStatus+'. '+
-      (last.checks.some(c=>c.status==='FAIL'&&c.certified)?'A required output check failed.':
-       last.checks.some(c=>c.status==='FAIL')?'An exploratory check failed.':
-       last.outputStructure?.status==='FAIL'?'An output structure check failed.':
-       !last.checks.length&&!last.outputStructure?.checks.length?'No output assertions ran.':'Check coverage is shown in Checks.'):
-     'No current verification result is available for this file.';
-    const detail=stop.detail+' '+(saved?'Saved workflow: '+entryPath+'. ':'')+outcome+' The request remains unresolved.';
-    verification=last;
-    controllerBlock={category:'unsupported',phase:'observation',owner:'studio',code:'STUDIO_NO_PROGRESS',detail};
-    emit('studio_partial_handoff',{...stop,status:'BLOCKED',entry:entryPath,sha256:saved,verified:false,receiptIds:last?.receiptIds,detail});
-    break;
-   }
    if(repairEditFocused&&!reopenCause&&!responseWasLimited){
     repairEditFocused=false;
     requestRecovery('post_draft_needs_evidence','repair_evidence',{focusId:repairFocus?.id,missingFact:finalText.slice(0,480),detail:'Use the current failure to resolve the specific missing fact, then edit the affected source.'},currentReasoning);
